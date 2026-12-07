@@ -22,7 +22,7 @@ const ASCII_ART = `
      X88 888  888 888  888 Y88b 888 888  888 888  888 888 "88b      X88 888 d88P 
  88888P' 888  888 "Y888888  "Y88888 888  888 "Y888888 888  888  88888P' 88888P"
 
-                             Full Stack Developer                               
+                       AI / ML & Backend Systems Engineer                       
 
 `;
 
@@ -34,8 +34,8 @@ export const portfolioData = deepFreeze({
         username: 'Shaunaksb',
         promptUser: 'shaunaksb@portfolio',
         name: 'Shaunak Balkundi',
-        role: 'Full Stack Developer',
-        about: "I'm Shaunak Balkundi, a Full Stack Developer. I'm mostly fascinated by anything that goes fast and I try to write code that works fast!",
+        role: 'AI / ML & Backend Systems Engineer',
+        about: 'Graduate CS engineer building applied AI systems, high-throughput telemetry/data pipelines, and concurrent systems in Python, Rust, and Go. Experienced in Hybrid RAG & automated LLM evaluation, PyTorch time-series/edge ML, columnar analytics (DuckDB/Parquet), and cloud-native backend infrastructure.',
         avatar: './images/img.webp',
         repoUrl: 'https://github.com/Shaunaksb/shaunaksb.github.io',
         asciiArt: ASCII_ART,
@@ -43,50 +43,67 @@ export const portfolioData = deepFreeze({
         terminalName: 'Web'
     },
     focusAreas: [
-        { name: 'Building Web Apps', percentage: 90 },
-        { name: 'Building CLI Tools', percentage: 70 }
+        { name: 'AI / ML & Hybrid RAG Systems', percentage: 92 },
+        { name: 'Backend & Data Engineering', percentage: 95 },
+        { name: 'Concurrent & Storage Systems', percentage: 88 },
+        { name: 'Cloud-Native & Kubernetes DevOps', percentage: 85 }
     ],
     skills: [
+        { name: 'Rust', icon: 'devicon-rust-original', category: 'Languages' },
+        { name: 'Go', icon: 'devicon-go-plain', category: 'Languages' },
         { name: 'Python', icon: 'devicon-python-plain', category: 'Languages' },
-        { name: 'JavaScript', icon: 'devicon-javascript-plain', category: 'Languages' },
-        { name: 'Java', icon: 'devicon-java-plain', category: 'Languages' },
-        { name: 'C#', icon: 'devicon-csharp-plain', category: 'Languages' },
-        { name: 'Django', icon: 'devicon-django-plain', category: 'Frameworks' },
-        { name: 'ReactJS', icon: 'devicon-react-original', category: 'Frameworks' },
-        { name: 'Spring', icon: 'devicon-spring-plain', category: 'Frameworks' },
-        { name: 'NodeJS', icon: 'devicon-nodejs-plain', category: 'Frameworks' },
-        { name: '.NET', icon: 'devicon-dotnetcore-plain', category: 'Frameworks' },
-        { name: 'FastAPI', icon: 'devicon-fastapi-plain', category: 'Frameworks' },
-        { name: 'MongoDB', icon: 'devicon-mongodb-plain', category: 'Database' },
-        { name: 'PostgreSQL', icon: 'devicon-postgresql-plain', category: 'Database' },
-        { name: 'MySQL', icon: 'devicon-mysql-plain', category: 'Database' },
-        { name: 'Redis', icon: 'devicon-redis-plain', category: 'Database' },
-        { name: 'Apache Kafka', icon: 'devicon-apachekafka-original', category: 'Tools' },
-        { name: 'Git', icon: 'devicon-git-plain', category: 'Tools' },
-        { name: 'Linux', icon: 'devicon-linux-plain', category: 'Tools' },
-        { name: 'Docker', icon: 'devicon-docker-plain', category: 'Tools' }
+        { name: 'C / C++', icon: 'devicon-cplusplus-plain', category: 'Languages' },
+        { name: 'TypeScript', icon: 'devicon-typescript-plain', category: 'Languages' },
+        { name: 'SQL', icon: 'devicon-azuresqldatabase-plain', category: 'Languages' },
+        { name: 'Shell', icon: 'devicon-bash-plain', category: 'Languages' },
+        { name: 'PyTorch', icon: 'devicon-pytorch-original', category: 'AI / ML' },
+        { name: 'Scikit-Learn', icon: 'devicon-scikitlearn-plain', category: 'AI / ML' },
+        { name: 'Pandas', icon: 'devicon-pandas-plain', category: 'AI / ML' },
+        { name: 'NumPy', icon: 'devicon-numpy-plain', category: 'AI / ML' },
+        { name: 'Django REST', icon: 'devicon-django-plain', category: 'Backend & Data' },
+        { name: 'FastAPI', icon: 'devicon-fastapi-plain', category: 'Backend & Data' },
+        { name: 'Node.js', icon: 'devicon-nodejs-plain', category: 'Backend & Data' },
+        { name: 'React', icon: 'devicon-react-original', category: 'Backend & Data' },
+        { name: 'PostgreSQL', icon: 'devicon-postgresql-plain', category: 'Backend & Data' },
+        { name: 'MongoDB', icon: 'devicon-mongodb-plain', category: 'Backend & Data' },
+        { name: 'Redis', icon: 'devicon-redis-plain', category: 'Backend & Data' },
+        { name: 'Docker', icon: 'devicon-docker-plain', category: 'Cloud & DevOps' },
+        { name: 'Kubernetes', icon: 'devicon-kubernetes-plain', category: 'Cloud & DevOps' },
+        { name: 'AWS', icon: 'devicon-amazonwebservices-plain-wordmark', category: 'Cloud & DevOps' },
+        { name: 'Cloudflare', icon: 'devicon-cloudflare-plain', category: 'Cloud & DevOps' },
+        { name: 'GitHub Actions', icon: 'devicon-githubactions-plain', category: 'Cloud & DevOps' },
+        { name: 'Linux', icon: 'devicon-linux-plain', category: 'Cloud & DevOps' },
+        { name: 'Git', icon: 'devicon-git-plain', category: 'Cloud & DevOps' }
     ],
+    systemSkills: {
+        Languages: 'Rust, Go, Python, C/C++, TypeScript, SQL, Shell',
+        'AI / ML': 'PyTorch, XGBoost, Scikit-Learn, Hybrid RAG (Qdrant, BM25/RRF), ONNX, Kalman Filtering',
+        'Backend & Data': 'Django REST, DuckDB, Parquet, PostgreSQL (Neon), MongoDB, Redis Streams, Node.js/Express, React',
+        Systems: 'Epoch-Based Reclamation (EBR), Lock-Free CAS SkipLists, Cache-Line Alignment, Goroutines',
+        'Cloud & DevOps': 'Docker, Kubernetes (k3s), AWS (EC2, S3), Cloudflare R2, Vercel, GitHub Actions, Trivy, Linux'
+    },
     experience: [
         {
-            role: 'Backend Developer Intern',
-            company: 'Assystant',
-            period: 'May 2025 - Present',
+            role: 'Back End Developer Intern',
+            company: 'Assystant (Remote)',
+            period: 'May 2025 - Oct 2025',
             highlights: [
-                'Migrated a legacy project based on Django MVT architecture to Django Rest Framework.',
-                'Dockerised the application and automated the deployment process.'
+                'Owned architectural migration of a legacy Django MVT Applicant Tracking System (ATS) to modular Django REST Framework APIs, designing versioned serializer schemas and queryset optimizations.',
+                'Containerized multi-service backend and database workflows with Docker / Docker Compose, standardizing local-to-staging parity and cutting developer onboarding overhead by 40%.',
+                'Built and integrated authenticated REST APIs (token auth, request validation, pagination) with the ReactJS frontend alongside the product team, enabling parallel frontend/backend iteration.'
             ]
         }
     ],
     education: [
         {
-            degree: 'M.Sc. Computer Science',
+            degree: 'Master of Science, Computer Science',
             institution: 'Fergusson College, Pune',
-            period: '2025 - 2027'
+            period: '2025 - 2027 (Expected)'
         },
         {
-            degree: 'B.Sc. in Computer Science, Electronics and Mathematics',
-            institution: 'RTM Nagpur University (Dharampeth M P Deo Memorial Science College), Nagpur',
-            period: '2020 - 2023'
+            degree: 'Bachelor of Science, Computer Science, Electronics and Mathematics',
+            institution: 'RTM Nagpur University, Nagpur',
+            period: '2020 - 2024'
         }
     ],
     projects: [
@@ -249,6 +266,17 @@ export const portfolioData = deepFreeze({
  * @returns {Record<string, string>}
  */
 export function getSystemInfo(data = portfolioData) {
+    if (data.systemSkills) {
+        return {
+            OS: data.profile.os,
+            Role: data.profile.role,
+            Terminal: data.profile.terminalName,
+            ...data.systemSkills,
+            'For more information': "type 'help'",
+            'For weather information': "type 'weather [station icao code]'"
+        };
+    }
+
     const groupedSkills = data.skills.reduce((acc, skill) => {
         if (!acc[skill.category]) {
             acc[skill.category] = [];
@@ -259,11 +287,9 @@ export function getSystemInfo(data = portfolioData) {
 
     return {
         OS: data.profile.os,
+        Role: data.profile.role,
         Terminal: data.profile.terminalName,
-        Languages: (groupedSkills.Languages || []).join(', '),
-        Frameworks: (groupedSkills.Frameworks || []).join(', '),
-        Database: (groupedSkills.Database || []).join(', '),
-        Tools: (groupedSkills.Tools || []).join(', '),
+        ...Object.fromEntries(Object.entries(groupedSkills).map(([cat, list]) => [cat, list.join(', ')])),
         'For more information': "type 'help'",
         'For weather information': "type 'weather [station icao code]'"
     };
