@@ -258,8 +258,30 @@ export class GuiRenderer {
             return;
         }
 
-        const entries = this.data.projects.map((project) =>
-            this.createEl('div', {
+        const entries = this.data.projects.map((project) => {
+            const bodyChildren = project.highlights.map((line) => this.createEl('p', { text: line }));
+            if (Array.isArray(project.links) && project.links.length > 0) {
+                const linkNodes = project.links.map((link) => {
+                    const attrs = { href: link.url };
+                    if (link.external) {
+                        attrs.target = '_blank';
+                        attrs.rel = 'noopener noreferrer';
+                    }
+                    return this.createEl('a', {
+                        className: 'gui-project-link',
+                        text: link.label,
+                        attrs
+                    });
+                });
+                bodyChildren.push(
+                    this.createEl('div', {
+                        className: 'gui-project-links',
+                        children: linkNodes
+                    })
+                );
+            }
+
+            return this.createEl('div', {
                 className: 'mt-3',
                 children: [
                     this.createEl('div', {
@@ -273,13 +295,13 @@ export class GuiRenderer {
                                 ]
                             }),
                             this.createEl('div', {
-                                children: project.highlights.map((line) => this.createEl('p', { text: line }))
+                                children: bodyChildren
                             })
                         ]
                     })
                 ]
-            })
-        );
+            });
+        });
 
         list.replaceChildren(...entries);
     }

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zero-Lookahead Tactile Control: Spike-Gated Kalman Filtering and Causal 1D CNNs for Adaptive Robotic Grasping | Shaunak Balkundi</title>
+    <meta name="description" content="Replacing offline Savitzky-Golay smoothing with a 540-byte zero-lookahead Spike-Gated Kalman Filter on Arduino Mega and a 1.71 ms Causal 1D CNN achieving 85.42% 5-fold trial-grouped accuracy and 0/45 missed contacts in replay.">
+    <meta name="keywords" content="Robotics, Tactile Gripper, Kalman Filter, Causal 1D CNN, PyTorch, Embedded C, Piezoresistive Sensors, Control Systems, Shaunak Balkundi">
+    <meta name="author" content="Shaunak Balkundi">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://shaunaksb.github.io/blog/real-time-causal-tactile-gripper-controller/">
+    <link rel="icon" href="/images/favicon.ico" type="image/x-icon">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Zero-Lookahead Tactile Control: Spike-Gated Kalman Filtering and Causal 1D CNNs for Adaptive Robotic Grasping">
+    <meta property="og:description" content="540 B MCU Kalman filtering + 38,850-param PyTorch Causal 1D CNN delivering 0/45 missed contacts and 84.8% calm hold stability across 2x-4.4x baseline resistance drift.">
+    <meta property="og:url" content="https://shaunaksb.github.io/blog/real-time-causal-tactile-gripper-controller/">
+    <meta property="og:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta property="og:site_name" content="Shaunak Balkundi">
+    <meta property="article:published_time" content="2026-12-07">
+    <meta property="article:author" content="Shaunak Balkundi">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Zero-Lookahead Tactile Gripper Control: Kalman + Causal 1D CNN">
+    <meta name="twitter:description" content="How we eliminated offline filter lag on 27-channel piezoresistive tactile arrays using 540 B microcontroller SRAM and a 1.71 ms causal 1D CNN.">
+    <meta name="twitter:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta name="twitter:creator" content="@ShaunakBalkundi">
+
+    <link rel="stylesheet" href="/css/terminal.css">
+    <link rel="stylesheet" href="/css/blog.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Zero-Lookahead Tactile Control: Spike-Gated Kalman Filtering and Causal 1D CNNs for Adaptive Robotic Grasping",
+        "description": "Replacing offline Savitzky-Golay smoothing with a 540-byte zero-lookahead Spike-Gated Kalman Filter on Arduino Mega and a 1.71 ms Causal 1D CNN for adaptive 3-finger robotic grasping.",
+        "datePublished": "2026-12-07",
+        "dateModified": "2026-12-07",
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "https://shaunaksb.github.io/blog/real-time-causal-tactile-gripper-controller/"
+        },
+        "author": {
+            "@type": "Person",
+            "name": "Shaunak Balkundi",
+            "url": "https://shaunaksb.github.io/"
+        }
+    }
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6DF8EEBRS9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-6DF8EEBRS9');
+    </script>
+</head>
+<body class="blog-page">
+    <div class="background" id="portrait-bg" data-bg="/images/portrait.webp"></div>
+    <div class="background" id="landscape-bg" data-bg="/images/landscape.webp"></div>
+
+    <div id="content-wrapper">
+        <main id="terminal">
+            <div class="blog-shell">
+                <nav class="blog-nav" aria-label="Blog navigation">
+                    <div class="blog-nav-links">
+                        <span class="blog-nav-prompt">[shaunaksb@portfolio]~/blog$</span>
+                        <a href="/">cd ~ (terminal)</a>
+                        <a href="/blog/">cd .. (posts)</a>
+                        <a href="/mobile.html">gui</a>
+                    </div>
+                    <div class="blog-search-bar">
+                        <label class="blog-search-prompt" for="blog-command-input">$</label>
+                        <input
+                            type="text"
+                            id="blog-command-input"
+                            placeholder="type cd .., cd ~, gui (↑/↓ scroll)"
+                            autocomplete="off"
+                            aria-label="Blog navigation command input"
+                            autofocus
+                        >
+                    </div>
+                    <div id="blog-cmd-feedback" class="blog-cmd-feedback" aria-live="polite"></div>
+                </nav>
+
+                <article class="blog-article">
+                    <a class="blog-back-link" href="/blog/">&larr; Back to all posts</a>
+
+                    <header>
+                        <h1>Zero-Lookahead Tactile Control: Spike-Gated Kalman Filtering and Causal 1D CNNs for Adaptive Robotic Grasping</h1>
+                        <div class="blog-meta">
+                            By Shaunak Balkundi · <time datetime="2026-12-07">2026-12-07</time> · 11 min read
+                        </div>
+                        <div class="blog-tags">
+                            <span class="blog-tag">Robotics</span>
+                            <span class="blog-tag">Embedded C</span>
+                            <span class="blog-tag">PyTorch</span>
+                            <span class="blog-tag">Kalman Filter</span>
+                            <span class="blog-tag">Causal 1D CNN</span>
+                            <span class="blog-tag">Signal Processing</span>
+                        </div>
+                    </header>
+
+                    <section>
+                        <p class="lead">Offline benchmark notebooks love symmetric Savitzky-Golay and Gaussian filters—until you flash a robot and realize an 8-sample lookahead stalls live grasp decisions. On a 3-finger adaptive tactile gripper prototype instrumented with 3&times;3 piezoresistive taxel arrays, we replaced non-causal smoothing with an exact zero-lookahead <strong>Spike-Gated 2-State Kalman Filter</strong> occupying 540 bytes of Arduino Mega SRAM, paired with a <strong>1.71 ms PyTorch Causal 1D CNN</strong> and dual-phase smooth force controller.</p>
+
+                        <div class="blog-metrics-grid">
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">540 Bytes</div>
+                                <div class="blog-metric-label">Total MCU SRAM across all 27 Kalman sensor channels (~4–6 ms compute)</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">1.71 ms</div>
+                                <div class="blog-metric-label">Host CPU 3-array batched Causal 1D CNN inference (38,850 params)</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">85.42% / 82.97%</div>
+                                <div class="blog-metric-label">5-fold trial-grouped Accuracy / Macro-F1 across 45 clean grasp trials</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">0 / 45</div>
+                                <div class="blog-metric-label">Missed initial contacts in closed-loop replay (84.8% calm hold time)</div>
+                            </div>
+                        </div>
+
+                        <nav class="blog-toc" aria-label="Table of Contents">
+                            <div class="blog-toc-title">$ cat table_of_contents.txt</div>
+                            <ol>
+                                <li><a href="#hardware-noise">Why Offline Filters &amp; Raw Thresholds Fail on Real Taxels</a></li>
+                                <li><a href="#control-architecture">Two-Tier MCU + Host Closed-Loop Architecture</a></li>
+                                <li><a href="#kalman-filter">Zero-Lookahead Spike-Gated 2-State Kinematic Kalman Filter</a></li>
+                                <li><a href="#causal-cnn">4-Class Dilated Causal 1D CNN &amp; Trial-Grouped Validation</a></li>
+                                <li><a href="#replay-stability">Smooth Dual-Phase Policy vs Bang-Bang Oscillation</a></li>
+                            </ol>
+                        </nav>
+
+                        <h2 id="hardware-noise">1. Why Offline Filters &amp; Raw Thresholds Fail on Real Taxels</h2>
+                        <p>Our robotics research testbed instruments an adaptive 3-finger gripper (Robotiq 3F) with three 3&times;3 piezoresistive tactile arrays—27 total wired taxel channels (24 active live channels across three fingers) sampled via an <strong>Arduino Mega 2560</strong> streaming over 115200-baud UART to a host controller. Inspecting recorded grasp logs uncovered three severe pathologies that ruin naive controllers:</p>
+                        <ul>
+                            <li><strong>Open-Circuit Dropouts:</strong> Multiplexer switching and flexing ribbon harnesses occasionally emit extreme negative voltage glitches (spikes down to <code>-33.53</code> normalized units) that differentiate into massive false slip spikes.</li>
+                            <li><strong>2&times;–4.4&times; Cross-Session Baseline Drift:</strong> Resting taxel resistance $R_0$ shifts dramatically across temperature changes, elastomeric hysteresis, and remounting between experimental sessions.</li>
+                            <li><strong>53.5% False Impact Labels:</strong> Naïve derivative-threshold labeling flagged initial object contact transients as "slip", teaching supervised models to panic right as fingers touched delicate objects. Meanwhile, offline analysis pipelines relied on Gaussian or Savitzky-Golay smoothing with an <strong>8-sample lookahead window</strong>—mathematically impossible in causal real-time feedback.</li>
+                        </ul>
+
+                        <h2 id="control-architecture">2. Two-Tier MCU + Host Closed-Loop Architecture</h2>
+                        <p>Rather than cramming every decision onto either a slow serial loop or an underpowered 8-bit MCU, responsibilities are split strictly by physical timescale. Fast hardware safety stays local on the Arduino Mega (deterministic per-tick slip guarding inside 540 B SRAM), while grasp phase inference and compliant force modulation execute in under 2 ms on the host CPU.</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 275" role="img" aria-label="Two-tier tactile control architecture splitting fast Kalman slip protection on Arduino Mega from host PyTorch Causal 1D CNN grasp-phase classification and SmoothDualPhasePolicy.">
+                                <defs>
+                                    <marker id="tg-arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                    <marker id="tg-arrow-1b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#4d8f8f" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="273" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">TWO-TIER REAL-TIME TACTILE GRASPING LOOP (ZERO LOOKAHEAD)</text>
+
+                                <!-- Tier 0: Sensors -->
+                                <rect x="18" y="64" width="142" height="90" rx="6" fill="#091519" stroke="#4d8f8f" />
+                                <text x="89" y="88" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">3&times;3 PIEZO ARRAYS</text>
+                                <text x="89" y="106" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">3 Fingers (27 ch)</text>
+                                <text x="89" y="122" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">24 Active Taxels</text>
+                                <text x="89" y="138" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Robotiq 3F Fingers</text>
+
+                                <line x1="160" y1="109" x2="192" y2="109" stroke="#00ffff" stroke-width="1.6" marker-end="url(#tg-arrow-1)" />
+
+                                <!-- Tier 1: Arduino Mega -->
+                                <rect x="194" y="54" width="198" height="110" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="293" y="76" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">MCU: ARDUINO MEGA</text>
+                                <text x="293" y="94" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Spike-Gated 2-State KF</text>
+                                <text x="293" y="110" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">540 B SRAM (~4–6 ms)</text>
+                                <text x="293" y="126" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Norm_kf + dNorm_kf/dt</text>
+                                <text x="293" y="146" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="9.5">Local SLIP / NO SLIP Guard</text>
+
+                                <line x1="392" y1="109" x2="430" y2="109" stroke="#00ffff" stroke-width="1.6" marker-end="url(#tg-arrow-1)" />
+                                <text x="411" y="99" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="8.5">115200</text>
+
+                                <!-- Tier 2: Host CNN -->
+                                <rect x="432" y="54" width="184" height="110" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="524" y="76" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">HOST: CAUSAL 1D CNN</text>
+                                <text x="524" y="94" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">31 Causal Input Channels</text>
+                                <text x="524" y="110" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">38,850 Params (PyTorch)</text>
+                                <text x="524" y="126" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">1.47 ms (1-arr) / 1.71 ms (3)</text>
+                                <text x="524" y="146" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="9.5">4-Class Phase Probabilities</text>
+
+                                <line x1="616" y1="109" x2="646" y2="109" stroke="#00ffff" stroke-width="1.6" marker-end="url(#tg-arrow-1)" />
+
+                                <!-- Policy -->
+                                <rect x="648" y="64" width="154" height="90" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="725" y="88" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">DUAL-PHASE POLICY</text>
+                                <text x="725" y="106" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Pre-Contact Feather</text>
+                                <text x="725" y="122" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Deadband Hold (84.8%)</text>
+                                <text x="725" y="138" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="9.5">Smooth Force (rFR)</text>
+
+                                <!-- Feedback loop back to Robotiq 3F -->
+                                <path d="M725,154 L725,198 L89,198 L89,154" fill="none" stroke="#4d8f8f" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#tg-arrow-1b)" />
+                                <text x="410" y="216" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="10">Closed-Loop Force Command (rFR): Mean Step |ΔrFR| = 5.0 (Max 12 vs Legacy ±20 Bang)</text>
+
+                                <rect x="18" y="232" width="784" height="28" rx="4" fill="#091519" stroke="#224549" />
+                                <text x="410" y="250" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9.5">Status: Single-array &amp; 3-array MCU firmware authored; closed-loop stability verified offline on 45 dynamic grasp trials; bench integration in progress.</text>
+                            </svg>
+                            <figcaption>Figure 1: Separation of fast deterministic slip detection on AVR firmware from 1.71 ms causal neural phase estimation on the host.</figcaption>
+                        </figure>
+
+                        <h2 id="kalman-filter">3. Zero-Lookahead Spike-Gated 2-State Kinematic Kalman Filter</h2>
+                        <p>At every sample step $k$, each taxel tracks two continuous kinematic states—filtered resistance $r_k$ and instantaneous rate of change $\dot{r}_k$—driven by a constant-velocity state transition $\mathbf{F}$:</p>
+                        $$\mathbf{x}_k = \begin{bmatrix} r_k \\ \dot{r}_k \end{bmatrix}, \qquad \mathbf{F} = \begin{bmatrix} 1 &amp; \Delta t \\ 0 &amp; 1 \end{bmatrix}, \qquad \mathbf{H} = \begin{bmatrix} 1 &amp; 0 \end{bmatrix}$$
+                        <p>Before folding raw ADC reading $z_k$ into the Kalman update, an innovation gate inspects $|z_k - \hat{r}_{k|k-1}|$ against $\tau_{\text{spike}}$ and ignores physically impossible open-circuit rail drops (such as <code>-33.53</code> glitches). To absorb the 2&times;–4.4&times; resting resistance shift across sessions, every channel maintains a startup resting baseline $R_0$ and emits dimensionless contact compression plus its analytical derivative directly from state $\mathbf{x}_k$:</p>
+                        $$\text{Norm}_{\text{kf}}(k) = \frac{R_0 - \hat{r}_k}{R_0}, \qquad \frac{d\,\text{Norm}_{\text{kf}}}{dt}(k) = -\frac{\hat{\dot{r}}_k}{R_0}$$
+                        <p>Crucially, storing $(r, \dot{r}, P_{00}, P_{01}, P_{11})$ as five 32-bit floats per taxel consumes exactly <strong>20 bytes per channel</strong>—meaning all 27 channels fit into just <strong>540 bytes of static AVR SRAM</strong> and execute in ~4–6 ms on the ATmega2560 without heap allocation:</p>
+
+<pre><code>/* Conceptual 2-state scalarized Kalman channel layout (20 B/taxel, 540 B total for 27 ch) */
+typedef struct {
+    float r;              /* estimated taxel resistance */
+    float dr;             /* estimated rate of resistance change */
+    float p00, p01, p11;  /* symmetric 2x2 error covariance */
+} TaxelKalman2D;
+
+static inline bool spike_gate_reject(float z, float r_pred, float tau_spike) {
+    return fabsf(z - r_pred) &gt; tau_spike || z &lt;= 0.0f;
+}</code></pre>
+
+                        <h2 id="causal-cnn">4. 4-Class Dilated Causal 1D CNN &amp; Trial-Grouped Validation</h2>
+                        <p>While fast MCU slip guards stop sudden tangential sliding, smooth robotic manipulation requires distinguishing four subtle temporal regimes over contact evolution: <code>APPROACH</code>, <code>UNDERGRIP</code>, <code>SAFE_HOLD</code>, and <code>OVERGRIP</code>. Feed-forward per-frame classifiers flicker unpredictably on noise; bidirectional RNNs or standard non-causal convolutions peek into future frames. Instead, we built a lightweight <strong>dilated Causal 1D CNN</strong> (<strong>38,850 parameters</strong>) over 31 causal input channels.</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 225" role="img" aria-label="Dilated causal 1D CNN architecture using strictly past-only convolutions feeding four grasp phase outputs and SmoothDualPhasePolicy.">
+                                <defs>
+                                    <marker id="tg-arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="223" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">CAUSAL DILATED 1D CNN RECEPTIVE FIELD (PAST-ONLY, NO FUTURE LEAKAGE)</text>
+
+                                <rect x="20" y="64" width="160" height="90" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="100" y="88" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">CAUSAL FEATURES (31)</text>
+                                <text x="100" y="106" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Norm_kf, dNorm_kf/dt</text>
+                                <text x="100" y="122" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Running Array Mean/Peak</text>
+                                <text x="100" y="138" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Window t - W .. t</text>
+
+                                <line x1="180" y1="109" x2="212" y2="109" stroke="#00ffff" stroke-width="1.6" marker-end="url(#tg-arrow-2)" />
+
+                                <rect x="214" y="54" width="215" height="110" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="321" y="77" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">CAUSAL CONV STACK</text>
+                                <text x="321" y="96" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Left-Pad Only (k - 1)*d</text>
+                                <text x="321" y="113" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Dilations d = 1, 2, 4</text>
+                                <text x="321" y="130" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Total Weights: 38,850</text>
+                                <text x="321" y="148" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">1.47 ms 1-arr | 1.71 ms 3-arr</text>
+
+                                <line x1="429" y1="109" x2="462" y2="109" stroke="#00ffff" stroke-width="1.6" marker-end="url(#tg-arrow-2)" />
+
+                                <rect x="464" y="64" width="150" height="90" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="539" y="86" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">4 GRASP PHASES</text>
+                                <text x="539" y="105" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">APPROACH (98.02%)</text>
+                                <text x="539" y="120" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">UNDERGRIP (71.28%)</text>
+                                <text x="539" y="135" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">SAFE_HOLD (82.47%)</text>
+                                <text x="539" y="150" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">OVERGRIP (80.11%)</text>
+
+                                <line x1="614" y1="109" x2="646" y2="109" stroke="#00ffff" stroke-width="1.6" marker-end="url(#tg-arrow-2)" />
+
+                                <rect x="648" y="64" width="154" height="90" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="725" y="86" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">POLICY ACTION</text>
+                                <text x="725" y="105" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Pre-Contact Feather</text>
+                                <text x="725" y="121" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Deadband Hold</text>
+                                <text x="725" y="137" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Damped +/&minus; Step</text>
+
+                                <rect x="20" y="178" width="782" height="30" rx="4" fill="#091519" stroke="#224549" />
+                                <text x="411" y="197" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9.5">Validated with 5-Fold Trial-Grouped CV over 45 deduplicated dynamic grasp trials (5,370 frames, 6 object classes) — zero frame leakage.</text>
+                            </svg>
+                            <figcaption>Figure 2: Strict left-padded causal convolutions guarantee zero dependence on future sensor frames $t + \Delta$.</figcaption>
+                        </figure>
+
+                        <p>Random frame-level train/test splits artificially inflate time-series accuracy because adjacent frames from the same grasp appear in both sets. We deduplicated corrupted logs down to <strong>45 clean dynamic grasp trials (5,370 frames across 6 distinct object classes)</strong> and evaluated strictly with <strong>5-fold trial-grouped cross-validation</strong> (zero overlapping trials across folds) plus cross-session drift transfer across 2&times;–4.4&times; baseline $R_0$ shifts:</p>
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Evaluation Benchmark</th>
+                                        <th>Metric / Breakdown</th>
+                                        <th>Verified Score</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>5-Fold Trial-Grouped CV (Overall)</td>
+                                        <td>Accuracy / Macro-F1</td>
+                                        <td><strong>85.42% / 82.97%</strong></td>
+                                        <td>45 trials, 5,370 frames, 6 object classes</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Per-Class F1 / Accuracy</td>
+                                        <td><code>APPROACH</code> / <code>UNDERGRIP</code></td>
+                                        <td>98.02% / 71.28%</td>
+                                        <td>Immediate separation of free space vs onset</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Per-Class F1 / Accuracy</td>
+                                        <td><code>SAFE_HOLD</code> / <code>OVERGRIP</code></td>
+                                        <td>82.47% / 80.11%</td>
+                                        <td>Prevents crushing fragile targets</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Cross-Session Drift Transfer</td>
+                                        <td>Split A &rarr; B / Split B &rarr; A</td>
+                                        <td><strong>78.57% / 71.69%</strong></td>
+                                        <td>Zero retraining across 2&times;–4.4&times; $R_0$ baseline drift</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h2 id="replay-stability">5. Smooth Dual-Phase Policy vs Bang-Bang Oscillation</h2>
+                        <p>Even an accurate classifier fails if wired to a crude bang-bang controller that slams gripper force <code>rFR</code> by &plusmn;20 units on every noisy threshold crossing. Our <code>SmoothDualPhasePolicy</code> converts the CNN's 4-class posterior probabilities into feather-soft pre-contact closing during <code>APPROACH</code>, holds actuator force steady inside a deadband once <code>SAFE_HOLD</code> stabilizes, and applies bounded proportional micro-adjustments during <code>UNDERGRIP</code> or <code>OVERGRIP</code> transitions.</p>
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Closed-Loop Replay Metric (45 Trials)</th>
+                                        <th>Legacy Bang-Bang Policy</th>
+                                        <th><code>SmoothDualPhasePolicy</code></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Missed Initial Contacts</td>
+                                        <td>Slow threshold recovery risk</td>
+                                        <td><strong>0 / 45 missed</strong> (median lag +1.0 frame)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Calm Deadband Hold Share</td>
+                                        <td>Continuous jitter / chatter</td>
+                                        <td><strong>84.8%</strong> calm deadband hold</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Command Step Magnitude ($|\Delta \text{rFR}|$)</td>
+                                        <td>Fixed &plusmn;20 unit bangs</td>
+                                        <td><strong>Mean 5.0 / Median 4.0 / Max 12</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Force Direction Reversals</td>
+                                        <td>Frequent limit-cycle oscillations</td>
+                                        <td><strong>1.11 reversals / trial</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="blog-callout">
+                            <p><strong>Validation Status &amp; Next Hardware Step:</strong> All accuracy, cross-session transfer, and closed-loop stability figures above were measured offline across the 45 deduplicated dynamic grasp trials. Both single-array and 3-array ATmega2560 firmware variants are authored and verified under the 540 B SRAM budget, with live multi-finger physical bench integration underway.</p>
+                        </div>
+                    </section>
+                </article>
+            </div>
+        </main>
+        <button id="switch-to-mobile" class="button" type="button">Switch to GUI</button>
+    </div>
+
+    <footer id="footer">
+        <a href="https://github.com/Shaunaksb/shaunaksb.github.io" target="_blank" rel="noopener noreferrer">Made by Shaunak Balkundi</a>
+        · <a href="/blog/">Blog</a>
+    </footer>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }] });"></script>
+    <script type="module" src="/js/main-blog-post.js"></script>
+</body>
+</html>

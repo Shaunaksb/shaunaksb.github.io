@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blog | Shaunak Balkundi</title>
-    <meta name="description" content="Technical articles and research notes by Shaunak Balkundi on systems engineering, TinyML, orbital edge computing, and full-stack development.">
-    <meta name="keywords" content="Shaunak Balkundi, Blog, Research Notes, TinyML, Orbital Edge Computing, Systems Engineering, Full Stack Developer">
+    <meta name="description" content="Technical articles and engineering deep dives by Shaunak Balkundi on distributed systems, storage engines in Rust, data engineering, Hybrid RAG, Kubernetes, and real-time ML/robotics.">
+    <meta name="keywords" content="Shaunak Balkundi, Blog, Systems Engineering, Rust, Go, DuckDB, Hybrid RAG, Kubernetes, Robotics, TinyML, Distributed Systems">
     <meta name="author" content="Shaunak Balkundi">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://shaunaksb.github.io/blog/">
@@ -14,7 +14,7 @@
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="Blog | Shaunak Balkundi">
-    <meta property="og:description" content="Technical articles and research notes by Shaunak Balkundi on systems engineering, TinyML, orbital edge computing, and full-stack development.">
+    <meta property="og:description" content="Technical articles and engineering deep dives by Shaunak Balkundi on distributed systems, Rust storage engines, data engineering, Hybrid RAG, Kubernetes, and real-time ML/robotics.">
     <meta property="og:url" content="https://shaunaksb.github.io/blog/">
     <meta property="og:image" content="https://shaunaksb.github.io/images/img.webp">
     <meta property="og:site_name" content="Shaunak Balkundi">
@@ -22,7 +22,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Blog | Shaunak Balkundi">
-    <meta name="twitter:description" content="Technical articles and research notes by Shaunak Balkundi on systems engineering, TinyML, orbital edge computing, and full-stack development.">
+    <meta name="twitter:description" content="Technical articles and engineering deep dives by Shaunak Balkundi on distributed systems, Rust storage engines, data engineering, Hybrid RAG, Kubernetes, and real-time ML/robotics.">
     <meta name="twitter:image" content="https://shaunaksb.github.io/images/img.webp">
     <meta name="twitter:creator" content="@ShaunakBalkundi">
 
@@ -90,6 +90,41 @@
 
                 <section id="blog-posts-list" aria-label="Blog posts">
                     <noscript>
+                        <article class="blog-card">
+                            <h2 class="blog-card-title">
+                                <a href="/blog/formula-dashboard-telemetry-rag-architecture/">Formula Dashboard: Compressing 8 Seasons of F1 Telemetry, 9 Local ML Models, and a Grounded Hybrid RAG Pit-Wall Copilot</a>
+                            </h2>
+                            <div class="blog-meta">2026-12-07 · 12 min read</div>
+                            <p>How Formula Dashboard combines DuckDB, Option-4 Apache Parquet compaction (95.6% + 68.3% cuts), 9 local race-strategy ML models, and a 1.000 R@5 BM25/RRF Pit-Wall Copilot over Cloudflare R2 and Neon Postgres.</p>
+                        </article>
+                        <article class="blog-card">
+                            <h2 class="blog-card-title">
+                                <a href="/blog/high-concurrency-go-proctored-exam-platform/">Architecting a 5,000-Candidate Proctored Exam Platform in Go, Redis Streams, and Polyglot Storage</a>
+                            </h2>
+                            <div class="blog-meta">2026-12-07 · 11 min read</div>
+                            <p>Eliminating launch thundering herds and 500 req/s autosave contention with modular Go microservices, pre-exam Redis difficulty pool warmups, XREADGROUP write-behind coalescing, and HMAC/AES-GCM transit security.</p>
+                        </article>
+                        <article class="blog-card">
+                            <h2 class="blog-card-title">
+                                <a href="/blog/real-time-causal-tactile-gripper-controller/">Zero-Lookahead Tactile Control: Spike-Gated Kalman Filtering and Causal 1D CNNs for Adaptive Robotic Grasping</a>
+                            </h2>
+                            <div class="blog-meta">2026-12-07 · 11 min read</div>
+                            <p>Replacing 8-sample lookahead filters with a 540-byte Arduino Mega Spike-Gated Kalman Filter and a 1.71 ms PyTorch Causal 1D CNN delivering 85.42% 5-fold trial-grouped accuracy and 0/45 missed contacts in replay.</p>
+                        </article>
+                        <article class="blog-card">
+                            <h2 class="blog-card-title">
+                                <a href="/blog/cache-conscious-rust-lsm-storage-engine/">Building a Cache-Conscious LSM-Tree Storage Engine in Rust: Epoch Reclamation, Lock-Free SkipLists, and 64-Byte Aligned SSTables</a>
+                            </h2>
+                            <div class="blog-meta">2026-12-07 · 12 min read</div>
+                            <p>Inside LSMEngine: a Rust storage engine with CAS SkipLists, Epoch-Based Reclamation, 64-byte cache-aligned SSTable restarts, MurmurHash3 Bloom filters (&lt;2% FPR), and work-stealing compaction hitting 1M ops in 0.84s.</p>
+                        </article>
+                        <article class="blog-card">
+                            <h2 class="blog-card-title">
+                                <a href="/blog/cloudforge-git-to-kubernetes-cicd-console/">CloudForge: Designing a Zero-YAML Git-to-Kubernetes CI/CD Console with Trivy DevSecOps and Real-Time SSE Streaming</a>
+                            </h2>
+                            <div class="blog-meta">2026-12-07 · 10 min read</div>
+                            <p>How CloudForge automates Git cloning, Docker builds, Trivy CVE scans, Docker Hub pushes, and declarative Kubernetes provisioning on AWS EC2 k3s behind live Server-Sent Events build logs.</p>
+                        </article>
                         <article class="blog-card">
                             <h2 class="blog-card-title">
                                 <a href="/blog/orbital-edge-intelligence/">Orbital Edge Intelligence: TinyML on Sub-Watt Space Microcontrollers</a>

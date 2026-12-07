@@ -22,7 +22,7 @@ const ASCII_ART = `
      X88 888  888 888  888 Y88b 888 888  888 888  888 888 "88b      X88 888 d88P 
  88888P' 888  888 "Y888888  "Y88888 888  888 "Y888888 888  888  88888P' 88888P"
 
-                             Full Stack Developer                               
+                       AI / ML & Backend Systems Engineer                       
 
 `;
 
@@ -34,8 +34,8 @@ export const portfolioData = deepFreeze({
         username: 'Shaunaksb',
         promptUser: 'shaunaksb@portfolio',
         name: 'Shaunak Balkundi',
-        role: 'Full Stack Developer',
-        about: "I'm Shaunak Balkundi, a Full Stack Developer. I'm mostly fascinated by anything that goes fast and I try to write code that works fast!",
+        role: 'AI / ML & Backend Systems Engineer',
+        about: 'Graduate CS engineer building applied AI systems, high-throughput telemetry/data pipelines, and concurrent systems in Python, Rust, and Go. Experienced in Hybrid RAG & automated LLM evaluation, PyTorch time-series/edge ML, columnar analytics (DuckDB/Parquet), and cloud-native backend infrastructure.',
         avatar: './images/img.webp',
         repoUrl: 'https://github.com/Shaunaksb/shaunaksb.github.io',
         asciiArt: ASCII_ART,
@@ -43,53 +43,160 @@ export const portfolioData = deepFreeze({
         terminalName: 'Web'
     },
     focusAreas: [
-        { name: 'Building Web Apps', percentage: 90 },
-        { name: 'Building CLI Tools', percentage: 70 }
+        { name: 'AI / ML & Hybrid RAG Systems', percentage: 92 },
+        { name: 'Backend & Data Engineering', percentage: 95 },
+        { name: 'Concurrent & Storage Systems', percentage: 88 },
+        { name: 'Cloud-Native & Kubernetes DevOps', percentage: 85 }
     ],
     skills: [
+        { name: 'Rust', icon: 'devicon-rust-original', category: 'Languages' },
+        { name: 'Go', icon: 'devicon-go-plain', category: 'Languages' },
         { name: 'Python', icon: 'devicon-python-plain', category: 'Languages' },
-        { name: 'JavaScript', icon: 'devicon-javascript-plain', category: 'Languages' },
-        { name: 'Java', icon: 'devicon-java-plain', category: 'Languages' },
-        { name: 'C#', icon: 'devicon-csharp-plain', category: 'Languages' },
-        { name: 'Django', icon: 'devicon-django-plain', category: 'Frameworks' },
-        { name: 'ReactJS', icon: 'devicon-react-original', category: 'Frameworks' },
-        { name: 'Spring', icon: 'devicon-spring-plain', category: 'Frameworks' },
-        { name: 'NodeJS', icon: 'devicon-nodejs-plain', category: 'Frameworks' },
-        { name: '.NET', icon: 'devicon-dotnetcore-plain', category: 'Frameworks' },
-        { name: 'FastAPI', icon: 'devicon-fastapi-plain', category: 'Frameworks' },
-        { name: 'MongoDB', icon: 'devicon-mongodb-plain', category: 'Database' },
-        { name: 'PostgreSQL', icon: 'devicon-postgresql-plain', category: 'Database' },
-        { name: 'MySQL', icon: 'devicon-mysql-plain', category: 'Database' },
-        { name: 'Redis', icon: 'devicon-redis-plain', category: 'Database' },
-        { name: 'Apache Kafka', icon: 'devicon-apachekafka-original', category: 'Tools' },
-        { name: 'Git', icon: 'devicon-git-plain', category: 'Tools' },
-        { name: 'Linux', icon: 'devicon-linux-plain', category: 'Tools' },
-        { name: 'Docker', icon: 'devicon-docker-plain', category: 'Tools' }
+        { name: 'C / C++', icon: 'devicon-cplusplus-plain', category: 'Languages' },
+        { name: 'TypeScript', icon: 'devicon-typescript-plain', category: 'Languages' },
+        { name: 'SQL', icon: 'devicon-azuresqldatabase-plain', category: 'Languages' },
+        { name: 'Shell', icon: 'devicon-bash-plain', category: 'Languages' },
+        { name: 'PyTorch', icon: 'devicon-pytorch-original', category: 'AI / ML' },
+        { name: 'Scikit-Learn', icon: 'devicon-scikitlearn-plain', category: 'AI / ML' },
+        { name: 'Pandas', icon: 'devicon-pandas-plain', category: 'AI / ML' },
+        { name: 'NumPy', icon: 'devicon-numpy-plain', category: 'AI / ML' },
+        { name: 'Django REST', icon: 'devicon-django-plain', category: 'Backend & Data' },
+        { name: 'FastAPI', icon: 'devicon-fastapi-plain', category: 'Backend & Data' },
+        { name: 'Node.js', icon: 'devicon-nodejs-plain', category: 'Backend & Data' },
+        { name: 'React', icon: 'devicon-react-original', category: 'Backend & Data' },
+        { name: 'PostgreSQL', icon: 'devicon-postgresql-plain', category: 'Backend & Data' },
+        { name: 'MongoDB', icon: 'devicon-mongodb-plain', category: 'Backend & Data' },
+        { name: 'Redis', icon: 'devicon-redis-plain', category: 'Backend & Data' },
+        { name: 'Docker', icon: 'devicon-docker-plain', category: 'Cloud & DevOps' },
+        { name: 'Kubernetes', icon: 'devicon-kubernetes-plain', category: 'Cloud & DevOps' },
+        { name: 'AWS', icon: 'devicon-amazonwebservices-plain-wordmark', category: 'Cloud & DevOps' },
+        { name: 'Cloudflare', icon: 'devicon-cloudflare-plain', category: 'Cloud & DevOps' },
+        { name: 'GitHub Actions', icon: 'devicon-githubactions-plain', category: 'Cloud & DevOps' },
+        { name: 'Linux', icon: 'devicon-linux-plain', category: 'Cloud & DevOps' },
+        { name: 'Git', icon: 'devicon-git-plain', category: 'Cloud & DevOps' }
     ],
+    systemSkills: {
+        Languages: 'Rust, Go, Python, C/C++, TypeScript, SQL, Shell',
+        'AI / ML': 'PyTorch, XGBoost, Scikit-Learn, Hybrid RAG (Qdrant, BM25/RRF), ONNX, Kalman Filtering',
+        'Backend & Data': 'Django REST, DuckDB, Parquet, PostgreSQL (Neon), MongoDB, Redis Streams, Node.js/Express, React',
+        Systems: 'Epoch-Based Reclamation (EBR), Lock-Free CAS SkipLists, Cache-Line Alignment, Goroutines',
+        'Cloud & DevOps': 'Docker, Kubernetes (k3s), AWS (EC2, S3), Cloudflare R2, Vercel, GitHub Actions, Trivy, Linux'
+    },
     experience: [
         {
-            role: 'Backend Developer Intern',
-            company: 'Assystant',
-            period: 'May 2025 - Present',
+            role: 'Back End Developer Intern',
+            company: 'Assystant (Remote)',
+            period: 'May 2025 - Oct 2025',
             highlights: [
-                'Migrated a legacy project based on Django MVT architecture to Django Rest Framework.',
-                'Dockerised the application and automated the deployment process.'
+                'Owned architectural migration of a legacy Django MVT Applicant Tracking System (ATS) to modular Django REST Framework APIs, designing versioned serializer schemas and queryset optimizations.',
+                'Containerized multi-service backend and database workflows with Docker / Docker Compose, standardizing local-to-staging parity and cutting developer onboarding overhead by 40%.',
+                'Built and integrated authenticated REST APIs (token auth, request validation, pagination) with the ReactJS frontend alongside the product team, enabling parallel frontend/backend iteration.'
             ]
         }
     ],
     education: [
         {
-            degree: 'M.Sc. Computer Science',
+            degree: 'Master of Science, Computer Science',
             institution: 'Fergusson College, Pune',
-            period: '2025 - 2027'
+            period: '2025 - 2027 (Expected)'
         },
         {
-            degree: 'B.Sc. in Computer Science, Electronics and Mathematics',
-            institution: 'RTM Nagpur University (Dharampeth M P Deo Memorial Science College), Nagpur',
-            period: '2020 - 2023'
+            degree: 'Bachelor of Science, Computer Science, Electronics and Mathematics',
+            institution: 'RTM Nagpur University, Nagpur',
+            period: '2020 - 2024'
         }
     ],
     projects: [
+        {
+            title: 'Formula Dashboard — F1 Telemetry, ML Strategy & Hybrid RAG Copilot',
+            subtitle: 'Django 6, DuckDB, Apache Parquet, Qdrant, Cloudflare R2, React & TypeScript',
+            highlights: [
+                'Engineered a resumable FastF1 + OpenF1 telemetry pipeline and Option-4 Parquet compaction workflow cutting session storage by 95.6% (SQLite -> Parquet) plus an additional 68.3% via shared circuits.parquet and zstd-12.',
+                'Built 9 local CPU analytics models (fuel-corrected BayesianRidge tyre degradation, 1,000-run Monte Carlo pit strategy, XGBoost overtake probability, Cox SC/VSC hazards, and anomaly detection).',
+                'Shipped a citation-grounded Hybrid RAG Pit-Wall Copilot hitting 0.960 Recall@5 (Hybrid RRF) and 1.000 Recall@5 (2.7 ms Low-RAM BM25 cloud mode) over Cloudflare R2 + Neon Postgres, backed by 88 passing backend tests.'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/formula-dashboard-telemetry-rag-architecture/'
+                }
+            ]
+        },
+        {
+            title: 'High-Concurrency Proctored Examination Platform',
+            subtitle: 'Go Microservices, Redis Streams, PostgreSQL, MongoDB, AWS S3 & React',
+            highlights: [
+                'Architected 4 decoupled Go binaries (API Gateway, Core, Question, Telemetry) across PostgreSQL for ACID grades/allotments, MongoDB for polymorphic exam sheets, and S3/MinIO for evidence frames.',
+                'Mitigated 5,000-candidate launch spikes via 15-minute pre-exam Redis difficulty-pool warmup and buffered burst autosaves (500 req/s design target) through XREADGROUP write-behind coalescing workers.',
+                'Enforced constant-time HMAC-SHA256 request signing, AES-256-GCM exam encryption, dynamic OIDC JWKS verification, and a <2% CPU adaptive proctoring telemetry state machine.'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/high-concurrency-go-proctored-exam-platform/'
+                }
+            ]
+        },
+        {
+            title: 'Real-Time Causal Tactile Gripper Controller',
+            subtitle: 'Embedded C (Arduino Mega), Spike-Gated Kalman Filter & PyTorch Causal 1D CNN',
+            highlights: [
+                'Replaced 8-sample non-causal offline filters on three 3x3 piezoresistive arrays (27 channels) with an exact zero-lookahead Spike-Gated 2-State Kalman Filter running in 540 bytes of Arduino Mega SRAM.',
+                'Trained a 38,850-parameter dilated Causal 1D CNN (1.71 ms 3-array CPU inference) evaluated via 5-fold trial-grouped cross-validation (85.42% accuracy / 82.97% Macro-F1 across 45 clean dynamic trials).',
+                'Validated SmoothDualPhasePolicy in closed-loop replay across 2x-4.4x baseline resistance drift, achieving 0/45 missed contacts, 84.8% calm deadband hold, and bounded mean step adjustments.'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/real-time-causal-tactile-gripper-controller/'
+                }
+            ]
+        },
+        {
+            title: 'Cache-Conscious Rust LSM-Tree Storage Engine',
+            subtitle: 'Rust, Lock-Free SkipList, Epoch-Based Reclamation, 64-Byte Aligned SSTables & LZ4/Zstd',
+            highlights: [
+                'Implemented a lock-free concurrent CAS SkipList MemTable using Harris pointer tagging and Epoch-Based Reclamation, sustaining 1M operations across 16 threads in 0.84 s with 0-byte memory leak diff.',
+                'Designed prefix-compressed SSTables with #[repr(align(64))] L1/L2 cache-line aligned restart arrays, LZ4/Zstd block codecs, CRC32 trailers, and Kirsch-Mitzenmacher Bloom filters (<2% FPR at 10 bits/key).',
+                'Built self-healing WAL truncation recovery, binary CRC32 manifests, range-delete tombstones, and cooperative work-stealing L0-L6 compaction verified across 33 tests (WAF ~ 1.0, random SAF < 2.0).'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/cache-conscious-rust-lsm-storage-engine/'
+                },
+                {
+                    label: 'GitHub',
+                    url: 'https://github.com/Shaunaksb/LSMEngine',
+                    external: true
+                }
+            ]
+        },
+        {
+            title: 'CloudForge — Self-Service Git-to-Kubernetes CI/CD Console',
+            subtitle: 'Node.js, Express 5, React 19, Docker, Trivy, Kubernetes (k3s), PostgreSQL & AWS EC2',
+            highlights: [
+                'Built a 7-stage Git-to-Kubernetes pipeline state machine (QUEUED through RUNNING) powered by non-blocking child_process.spawn execution and real-time Server-Sent Events (SSE) log streaming.',
+                'Integrated automated Aqua Trivy vulnerability JSON parsing into structured severity dashboards alongside zero-YAML Deployment + Service synthesis, rollout health checks, and one-click rollbacks.',
+                'Deployed the control plane on AWS EC2 (Ubuntu 24.04 + Nginx + k3s) with Kubernetes Metrics Server telemetry streaming live pod CPU and memory charts to the React 19 UI.'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/cloudforge-git-to-kubernetes-cicd-console/'
+                },
+                {
+                    label: 'Frontend Repo',
+                    url: 'https://github.com/Shaunaksb/TheBox',
+                    external: true
+                },
+                {
+                    label: 'Backend Repo',
+                    url: 'https://github.com/Shaunaksb/TheBoxBackend',
+                    external: true
+                }
+            ]
+        },
         {
             title: 'Online Banking & HR Management System',
             subtitle: 'Full Stack Application Written in React and Spring',
@@ -159,6 +266,17 @@ export const portfolioData = deepFreeze({
  * @returns {Record<string, string>}
  */
 export function getSystemInfo(data = portfolioData) {
+    if (data.systemSkills) {
+        return {
+            OS: data.profile.os,
+            Role: data.profile.role,
+            Terminal: data.profile.terminalName,
+            ...data.systemSkills,
+            'For more information': "type 'help'",
+            'For weather information': "type 'weather [station icao code]'"
+        };
+    }
+
     const groupedSkills = data.skills.reduce((acc, skill) => {
         if (!acc[skill.category]) {
             acc[skill.category] = [];
@@ -169,11 +287,9 @@ export function getSystemInfo(data = portfolioData) {
 
     return {
         OS: data.profile.os,
+        Role: data.profile.role,
         Terminal: data.profile.terminalName,
-        Languages: (groupedSkills.Languages || []).join(', '),
-        Frameworks: (groupedSkills.Frameworks || []).join(', '),
-        Database: (groupedSkills.Database || []).join(', '),
-        Tools: (groupedSkills.Tools || []).join(', '),
+        ...Object.fromEntries(Object.entries(groupedSkills).map(([cat, list]) => [cat, list.join(', ')])),
         'For more information': "type 'help'",
         'For weather information': "type 'weather [station icao code]'"
     };

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Building a Cache-Conscious LSM-Tree Storage Engine in Rust: Epoch Reclamation, Lock-Free SkipLists, and 64-Byte Aligned SSTables | Shaunak Balkundi</title>
+    <meta name="description" content="Inside a Rust LSM-Tree storage engine pairing Epoch-Based Reclamation, CAS SkipLists with Harris pointer tagging, 64-byte cache-aligned SSTable restart blocks, LZ4/Zstd compression, and work-stealing compaction.">
+    <meta name="keywords" content="Rust, LSM-Tree, Storage Engine, Lock-Free SkipList, Epoch-Based Reclamation, SSTable, Cache Alignment, Bloom Filter, Shaunak Balkundi">
+    <meta name="author" content="Shaunak Balkundi">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://shaunaksb.github.io/blog/cache-conscious-rust-lsm-storage-engine/">
+    <link rel="icon" href="/images/favicon.ico" type="image/x-icon">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Building a Cache-Conscious LSM-Tree Storage Engine in Rust: Epoch Reclamation, Lock-Free SkipLists, and 64-Byte Aligned SSTables">
+    <meta property="og:description" content="1M concurrent ops across 16 threads in 0.84s with 0 leak diff, 64-byte aligned SSTable restarts, Kirsch-Mitzenmacher Bloom filters, and leveled L0-L6 compaction.">
+    <meta property="og:url" content="https://shaunaksb.github.io/blog/cache-conscious-rust-lsm-storage-engine/">
+    <meta property="og:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta property="og:site_name" content="Shaunak Balkundi">
+    <meta property="article:published_time" content="2026-12-07">
+    <meta property="article:author" content="Shaunak Balkundi">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Cache-Conscious Rust LSM-Tree Storage Engine Deep Dive">
+    <meta name="twitter:description" content="Lock-free CAS SkipLists with Epoch-Based Reclamation, 64-byte L1/L2 cache-aligned SSTables, and cooperative work-stealing compaction in Rust.">
+    <meta name="twitter:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta name="twitter:creator" content="@ShaunakBalkundi">
+
+    <link rel="stylesheet" href="/css/terminal.css">
+    <link rel="stylesheet" href="/css/blog.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Building a Cache-Conscious LSM-Tree Storage Engine in Rust: Epoch Reclamation, Lock-Free SkipLists, and 64-Byte Aligned SSTables",
+        "description": "Inside a Rust LSM-Tree storage engine pairing Epoch-Based Reclamation, CAS SkipLists, 64-byte cache-aligned SSTables, and work-stealing compaction.",
+        "datePublished": "2026-12-07",
+        "dateModified": "2026-12-07",
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "https://shaunaksb.github.io/blog/cache-conscious-rust-lsm-storage-engine/"
+        },
+        "author": {
+            "@type": "Person",
+            "name": "Shaunak Balkundi",
+            "url": "https://shaunaksb.github.io/"
+        }
+    }
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6DF8EEBRS9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-6DF8EEBRS9');
+    </script>
+</head>
+<body class="blog-page">
+    <div class="background" id="portrait-bg" data-bg="/images/portrait.webp"></div>
+    <div class="background" id="landscape-bg" data-bg="/images/landscape.webp"></div>
+
+    <div id="content-wrapper">
+        <main id="terminal">
+            <div class="blog-shell">
+                <nav class="blog-nav" aria-label="Blog navigation">
+                    <div class="blog-nav-links">
+                        <span class="blog-nav-prompt">[shaunaksb@portfolio]~/blog$</span>
+                        <a href="/">cd ~ (terminal)</a>
+                        <a href="/blog/">cd .. (posts)</a>
+                        <a href="/mobile.html">gui</a>
+                    </div>
+                    <div class="blog-search-bar">
+                        <label class="blog-search-prompt" for="blog-command-input">$</label>
+                        <input
+                            type="text"
+                            id="blog-command-input"
+                            placeholder="type cd .., cd ~, gui (↑/↓ scroll)"
+                            autocomplete="off"
+                            aria-label="Blog navigation command input"
+                            autofocus
+                        >
+                    </div>
+                    <div id="blog-cmd-feedback" class="blog-cmd-feedback" aria-live="polite"></div>
+                </nav>
+
+                <article class="blog-article">
+                    <a class="blog-back-link" href="/blog/">&larr; Back to all posts</a>
+
+                    <header>
+                        <h1>Building a Cache-Conscious LSM-Tree Storage Engine in Rust: Epoch Reclamation, Lock-Free SkipLists, and 64-Byte Aligned SSTables</h1>
+                        <div class="blog-meta">
+                            By Shaunak Balkundi · <time datetime="2026-12-07">2026-12-07</time> · 12 min read ·
+                            <a href="https://github.com/Shaunaksb/LSMEngine" target="_blank" rel="noopener noreferrer">GitHub: LSMEngine</a>
+                        </div>
+                        <div class="blog-tags">
+                            <span class="blog-tag">Rust</span>
+                            <span class="blog-tag">Storage Engines</span>
+                            <span class="blog-tag">LSM-Tree</span>
+                            <span class="blog-tag">Concurrency</span>
+                            <span class="blog-tag">Systems Engineering</span>
+                            <span class="blog-tag">Lock-Free</span>
+                        </div>
+                    </header>
+
+                    <section>
+                        <p class="lead">Log-Structured Merge-Trees (LSM-Trees) power modern write-heavy databases by turning random key mutations into sequential appends. Yet once blocks sit in RAM or fast NVMe page caches, coarse global locks and cache-line splits quietly dominate latency. <a href="https://github.com/Shaunaksb/LSMEngine" target="_blank" rel="noopener noreferrer">LSMEngine</a> is an embedded transactional key-value engine written in Rust featuring a lock-free CAS SkipList with Epoch-Based Reclamation, 64-byte cache-aligned SSTable restarts, CRC32 crash recovery, and work-stealing compaction.</p>
+
+                        <div class="blog-metrics-grid">
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">0.84 s / 1M Ops</div>
+                                <div class="blog-metric-label">16-thread stress benchmark throughput across concurrent reads &amp; writes</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">0 Bytes</div>
+                                <div class="blog-metric-label">Tracked-allocator memory leak diff after Epoch reclamation stress tests</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">&lt; 2% FPR</div>
+                                <div class="blog-metric-label">Kirsch-Mitzenmacher MurmurHash3 Bloom filter at 10 bits/key (10k keys)</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">64-Byte</div>
+                                <div class="blog-metric-label">Cache-line aligned SSTable restart arrays (A/B testable via flag)</div>
+                            </div>
+                        </div>
+
+                        <nav class="blog-toc" aria-label="Table of Contents">
+                            <div class="blog-toc-title">$ cat table_of_contents.txt</div>
+                            <ol>
+                                <li><a href="#architecture">Write, Read &amp; 7-Level Compaction Architecture</a></li>
+                                <li><a href="#lock-free-ebr">Lock-Free CAS SkipList &amp; Epoch-Based Reclamation</a></li>
+                                <li><a href="#sstable-layout">Hardware-Aware SSTables &amp; 64-Byte Cache Alignment</a></li>
+                                <li><a href="#recovery-compaction">WAL Truncation, Binary Manifest &amp; Work-Stealing Compaction</a></li>
+                                <li><a href="#benchmarks">Verified Tests, Amplification &amp; Stress Results</a></li>
+                            </ol>
+                        </nav>
+
+                        <h2 id="architecture">1. Write, Read &amp; 7-Level Compaction Architecture</h2>
+                        <p>Every write (<code>put</code>, <code>delete</code>, or <code>delete_range</code>) enters two structures before acknowledging the caller: a sequential CRC32-checksummed Write-Ahead Log governed by a configurable <code>FsyncPolicy</code>, and the active lock-free in-memory SkipList MemTable. Once a MemTable exceeds its capacity threshold, it freezes as an immutable MemTable while background workers flush sorted SSTables down into Level 0 and merge overlapping key ranges across Levels <code>L0..L6</code>.</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 330" role="img" aria-label="Rust LSM-Tree write, read, and 7-level work-stealing compaction dataflow diagram.">
+                                <defs>
+                                    <marker id="lsm-arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                    <marker id="lsm-arrow-1d" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#4d8f8f" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="328" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">LSM ENGINE WRITE, READ &amp; WORK-STEALING COMPACTION PIPELINE</text>
+
+                                <!-- Client -->
+                                <rect x="18" y="102" width="128" height="88" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="82" y="128" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">16 THREADS</text>
+                                <text x="82" y="147" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">put / get / scan</text>
+                                <text x="82" y="163" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">delete_range</text>
+                                <text x="82" y="179" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">1M Ops / 0.84s</text>
+
+                                <!-- WAL + SkipList arrows -->
+                                <line x1="146" y1="126" x2="188" y2="78" stroke="#4d8f8f" stroke-width="1.5" marker-end="url(#lsm-arrow-1d)" />
+                                <line x1="146" y1="148" x2="188" y2="162" stroke="#00ffff" stroke-width="1.6" marker-end="url(#lsm-arrow-1)" />
+
+                                <!-- WAL -->
+                                <rect x="190" y="42" width="186" height="68" rx="6" fill="#091519" stroke="#4d8f8f" />
+                                <text x="283" y="64" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">WRITE-AHEAD LOG</text>
+                                <text x="283" y="81" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">CRC32 + FsyncPolicy</text>
+                                <text x="283" y="97" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Self-Healing Truncation</text>
+
+                                <!-- Active + Immutable MemTable -->
+                                <rect x="190" y="124" width="186" height="84" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="283" y="146" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">LOCK-FREE SKIPLIST</text>
+                                <text x="283" y="164" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">CAS + Harris Tagging</text>
+                                <text x="283" y="180" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Epoch Reclamation (EBR)</text>
+                                <text x="283" y="196" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">+ Immutable Flush Queue</text>
+
+                                <!-- Flush arrow -->
+                                <line x1="376" y1="166" x2="418" y2="166" stroke="#00ffff" stroke-width="1.6" marker-end="url(#lsm-arrow-1)" />
+
+                                <!-- SSTable Levels -->
+                                <rect x="420" y="42" width="194" height="196" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="517" y="64" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">LEVELED SSTABLES (L0..L6)</text>
+                                <rect x="436" y="76" width="162" height="24" rx="3" fill="#102429" stroke="#00ffff" />
+                                <text x="517" y="92" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">L0: Overlapping Flushes</text>
+                                <rect x="436" y="108" width="162" height="24" rx="3" fill="#091519" stroke="#4d8f8f" />
+                                <text x="517" y="124" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">L1..L2: Non-Overlapping</text>
+                                <rect x="436" y="140" width="162" height="24" rx="3" fill="#091519" stroke="#4d8f8f" />
+                                <text x="517" y="156" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">L3..L6: Exponential Fanout</text>
+                                <text x="517" y="185" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">LZ4 / Zstd + CRC32 Trailer</text>
+                                <text x="517" y="201" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">TableCache + Range Tombstones</text>
+                                <text x="517" y="217" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Binary Manifest (sync_data)</text>
+
+                                <!-- Compaction Scheduler -->
+                                <line x1="614" y1="100" x2="646" y2="100" stroke="#00ffff" stroke-width="1.5" marker-end="url(#lsm-arrow-1)" />
+                                <rect x="648" y="42" width="154" height="106" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="725" y="64" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">COMPACTION POOL</text>
+                                <text x="725" y="83" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Work-Stealing Queue</text>
+                                <text x="725" y="99" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Heap MergeIterator</text>
+                                <text x="725" y="115" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">GC Dead Tombstones</text>
+                                <text x="725" y="131" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">WAF &rarr; 1.0 | SAF &lt; 2.0</text>
+
+                                <!-- Read Acceleration Box -->
+                                <rect x="648" y="160" width="154" height="78" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="725" y="182" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">POINT LOOKUP PATH</text>
+                                <text x="725" y="200" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Murmur3 Bloom (&lt;2%)</text>
+                                <text x="725" y="216" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">64B Restart Search</text>
+
+                                <rect x="18" y="260" width="784" height="48" rx="4" fill="#091519" stroke="#224549" />
+                                <text x="410" y="280" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Verified against 33 unit/integration tests + 16-thread tracking-allocator stress harness (0 bytes leaked).</text>
+                                <text x="410" y="297" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9.5">Unsafe EBR primitives strictly encapsulated behind safe concurrent MemTable &amp; ReadGuard abstractions.</text>
+                            </svg>
+                            <figcaption>Figure 1: Concurrency, durability, and leveled compaction across LSMEngine's read and write paths.</figcaption>
+                        </figure>
+
+                        <h2 id="lock-free-ebr">2. Lock-Free CAS SkipList &amp; Epoch-Based Reclamation</h2>
+                        <p>Wrapping a MemTable in a global <code>RwLock</code> serializes writers and stalls readers whenever immutable rotation triggers. Instead, our MemTable is a lock-free concurrent SkipList linked by atomic <code>AtomicPtr</code> forward towers updated with compare-and-swap (CAS) retry loops.</p>
+                        <p>Lock-free deletion introduces two classic systems hazards: preventing partially unlinked nodes from breaking concurrent traversals, and knowing when detached nodes can be safely deallocated without causing use-after-free bugs in parallel readers:</p>
+                        <ul>
+                            <li><strong>Harris Logical Deletion via Pointer Tagging:</strong> Deleting a node first atomically sets the least significant bit (<code>0x1</code>) on its forward pointers as a logical tombstone before physically swinging predecessor links. During <code>Drop</code> traversal, tagged bits are masked cleanly back out before reconstructing <code>Box::from_raw</code> pointers.</li>
+                            <li><strong>Epoch-Based Reclamation (EBR):</strong> Readers pin a lock-free thread-local epoch guard in nanoseconds on entry and never acquire mutexes. Retired SkipList nodes enter per-epoch garbage bags and are freed strictly once all threads have exited prior epochs—giving zero-blocking read concurrency with zero leaked allocations under tracking allocators.</li>
+                        </ul>
+
+                        <h2 id="sstable-layout">3. Hardware-Aware SSTables &amp; 64-Byte Cache Alignment</h2>
+                        <p>Once data settles onto immutable SSTables, point reads boil down to two operations: skipping irrelevant tables with Bloom filters, and binary-searching prefix-compressed data blocks using 16-entry restart offsets. If a block's <code>u32</code> restart offset array crosses an arbitrary 64-byte x86/ARM L1 cache-line boundary, every binary search probe incurs unnecessary split cache-line loads.</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 230" role="img" aria-label="SSTable physical byte layout highlighting 64-byte cache-line aligned restart offset arrays, 5-byte CRC32 trailers, Bloom filter blocks, and 48-byte fixed footers.">
+                                <defs>
+                                    <marker id="lsm-arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="228" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">CACHE-CONSCIOUS SSTABLE PHYSICAL LAYOUT &amp; BLOCK ANATOMY</text>
+
+                                <!-- Top file strip -->
+                                <rect x="20" y="45" width="225" height="58" rx="4" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="132" y="70" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">DATA BLOCKS [0..N]</text>
+                                <text x="132" y="88" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">LZ4/Zstd + 5B Trailer</text>
+
+                                <rect x="251" y="45" width="180" height="58" rx="4" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="341" y="70" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">FILTER BLOCK</text>
+                                <text x="341" y="88" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Murmur3 (&lt;2% @ 10b/k)</text>
+
+                                <rect x="437" y="45" width="175" height="58" rx="4" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="524" y="70" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">INDEX BLOCK</text>
+                                <text x="524" y="88" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Max Key &rarr; BlockHandle</text>
+
+                                <rect x="618" y="45" width="182" height="58" rx="4" fill="#102429" stroke="#00ffff" />
+                                <text x="709" y="70" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">48B FIXED FOOTER</text>
+                                <text x="709" y="88" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Handles + 8B Magic</text>
+
+                                <!-- Magnified Data Block Anatomy -->
+                                <rect x="20" y="128" width="780" height="82" rx="6" fill="#091519" stroke="#00ffff" />
+                                <text x="410" y="148" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">ZOOM INSIDE SINGLE DATA BLOCK</text>
+
+                                <rect x="34" y="158" width="235" height="38" rx="4" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="151" y="176" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Prefix-Compressed Entries</text>
+                                <text x="151" y="190" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="8.5">(16-entry restart interval)</text>
+
+                                <rect x="278" y="158" width="235" height="38" rx="4" fill="#102429" stroke="#00ffff" />
+                                <text x="395" y="176" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="9.5" font-weight="bold">#[repr(align(64))] Restarts</text>
+                                <text x="395" y="190" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="8.5">Zero cache-line split binary search</text>
+
+                                <rect x="522" y="158" width="130" height="38" rx="4" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="587" y="176" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">num_restarts</text>
+                                <text x="587" y="190" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="8.5">(u32 LE)</text>
+
+                                <rect x="660" y="158" width="126" height="38" rx="4" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="723" y="176" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">5B Trailer</text>
+                                <text x="723" y="190" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="8.5">1B Codec + 4B CRC32</text>
+                            </svg>
+                            <figcaption>Figure 2: On-disk SSTable layout featuring 64-byte cache-aligned restart arrays, LZ4/Zstd block codecs, MurmurHash3 Bloom filters, and a 48-byte fixed footer.</figcaption>
+                        </figure>
+
+                        <p>For point lookup skipping, each SSTable carries a Bloom filter seeded with Kirsch-Mitzenmacher double hashing—deriving $k$ probe indices from just two 64-bit MurmurHash3 digests instead of paying $k$ independent hashes:</p>
+                        $$g_i(x) = \left(h_1(x) + i \cdot h_2(x)\right) \bmod m, \qquad i \in [0, k)$$
+                        <p>Meanwhile, in-memory restart arrays align cleanly onto 64-byte cache boundaries under default builds, while an opt-in Cargo <code>unaligned</code> feature flag lets Criterion and Linux <code>perf stat</code> measure L1/L2 cache-miss deltas directly against unaligned buffers:</p>
+
+<pre><code>/// 64-byte cache-line aligned restart buffer for L1/L2-friendly binary search
+#[cfg_attr(not(feature = "unaligned"), repr(align(64)))]
+pub struct AlignedRestarts {
+    pub offsets: [u32; 16],
+}
+
+#[inline]
+pub fn bloom_probe(h1: u64, h2: u64, k: u32, m: usize, bitset: &amp;[u8]) -&gt; bool {
+    for i in 0..k {
+        let bit = (h1.wrapping_add((i as u64).wrapping_mul(h2))) as usize % m;
+        if (bitset[bit &gt;&gt; 3] &amp; (1 &lt;&lt; (bit &amp; 7))) == 0 {
+            return false;
+        }
+    }
+    true
+}</code></pre>
+
+                        <h2 id="recovery-compaction">4. WAL Truncation, Binary Manifest &amp; Work-Stealing Compaction</h2>
+                        <ul>
+                            <li><strong>Crash-Safe WAL &amp; Manifest:</strong> Torn tails caused by mid-write crashes trigger automatic CRC32 validation and self-healing truncation in <code>WalReader</code>. Version edits across levels are journaled to a compact binary <code>ManifestWriter</code> protected by CRC32 checksums and explicit <code>sync_data()</code> durability barriers.</li>
+                            <li><strong>Range Tombstones (<code>delete_range</code>):</strong> Instead of turning bulk range deletions into millions of point tombstones, compact range markers persist across MemTables and SSTable metadata so scans skip deleted intervals cleanly.</li>
+                            <li><strong>Work-Stealing Compaction Scheduler:</strong> Background threads pull tasks from a cooperative work-stealing queue and execute multi-way heap merges via <code>MergeIterator</code> across <code>L0..L6</code>, discarding shadowed versions and expired tombstones while bound-checking write amplification.</li>
+                        </ul>
+
+                        <h2 id="benchmarks">5. Verified Tests, Amplification &amp; Stress Results</h2>
+                        <p>Storage engines fail silently when concurrency bugs or subtle amplification regressions slip through. Every invariant in <code>LSMEngine</code> is gated by a 33-test unit/integration suite plus a 16-thread tracking-allocator stress harness:</p>
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Benchmark / Verification Suite</th>
+                                        <th>Measured Outcome</th>
+                                        <th>Verified Guarantee</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>16-Thread Concurrent Stress Suite</td>
+                                        <td><strong>1M operations in 0.84 s</strong></td>
+                                        <td>Zero lock contention stalls across concurrent readers &amp; writers</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Tracking-Allocator Leak Audit</td>
+                                        <td><strong>0 bytes diff</strong> post-run</td>
+                                        <td>Epoch-Based Reclamation + SkipList Drop frees 100% of retired nodes</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Write Amplification (Sequential Load)</td>
+                                        <td>Converges near <strong>1.0&times; WAF</strong></td>
+                                        <td>Verified by <code>test_sequential_waf_converges_to_one</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Space Amplification (Random Writes)</td>
+                                        <td>Strictly <strong>&lt; 2.0&times; SAF</strong></td>
+                                        <td>Verified by <code>test_random_write_saf_under_two</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Bloom Filter False-Positive Rate</td>
+                                        <td><strong>&lt; 2% FPR</strong> @ 10 bits/key</td>
+                                        <td>Empirical validation over 10,000-key probe set</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Core Reliability Suite</td>
+                                        <td><strong>33 / 33 passing tests</strong></td>
+                                        <td>Covers WAL truncation, EBR safety, LZ4/Zstd codecs, manifest recovery, range deletes</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </article>
+            </div>
+        </main>
+        <button id="switch-to-mobile" class="button" type="button">Switch to GUI</button>
+    </div>
+
+    <footer id="footer">
+        <a href="https://github.com/Shaunaksb/shaunaksb.github.io" target="_blank" rel="noopener noreferrer">Made by Shaunak Balkundi</a>
+        · <a href="/blog/">Blog</a>
+    </footer>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }] });"></script>
+    <script type="module" src="/js/main-blog-post.js"></script>
+</body>
+</html>
