@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formula Dashboard: Compressing 8 Seasons of F1 Telemetry, 9 Local ML Models, and a Grounded Hybrid RAG Pit-Wall Copilot | Shaunak Balkundi</title>
+    <meta name="description" content="How Formula Dashboard pairs DuckDB, Option-4 Apache Parquet compaction, 9 local ML models, and a 1.000 R@5 BM25/RRF Hybrid RAG Pit-Wall Copilot deployed on Neon Postgres and Cloudflare R2.">
+    <meta name="keywords" content="Formula 1 Telemetry, DuckDB, Apache Parquet, Hybrid RAG, RRF, Machine Learning, Django, Cloudflare R2, OpenF1, Shaunak Balkundi">
+    <meta name="author" content="Shaunak Balkundi">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://shaunaksb.github.io/blog/formula-dashboard-telemetry-rag-architecture/">
+    <link rel="icon" href="/images/favicon.ico" type="image/x-icon">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Formula Dashboard: Compressing 8 Seasons of F1 Telemetry, 9 Local ML Models, and a Grounded Hybrid RAG Pit-Wall Copilot">
+    <meta property="og:description" content="Compressing 8 seasons of F1 telemetry with DuckDB + zstd Parquet, training 9 local race-strategy ML models, and benchmarking a grounded Hybrid RAG copilot.">
+    <meta property="og:url" content="https://shaunaksb.github.io/blog/formula-dashboard-telemetry-rag-architecture/">
+    <meta property="og:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta property="og:site_name" content="Shaunak Balkundi">
+    <meta property="article:published_time" content="2026-12-07">
+    <meta property="article:author" content="Shaunak Balkundi">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Formula Dashboard: F1 Telemetry Compaction, ML Strategy, and Grounded Hybrid RAG">
+    <meta name="twitter:description" content="95.6% SQLite-to-Parquet storage reduction, Option-4 track geometry deduplication, 9 ML models, and a 60-question RAG ablation study.">
+    <meta name="twitter:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta name="twitter:creator" content="@ShaunakBalkundi">
+
+    <link rel="stylesheet" href="/css/terminal.css">
+    <link rel="stylesheet" href="/css/blog.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Formula Dashboard: Compressing 8 Seasons of F1 Telemetry, 9 Local ML Models, and a Grounded Hybrid RAG Pit-Wall Copilot",
+        "description": "How Formula Dashboard pairs DuckDB, Option-4 Apache Parquet compaction, 9 local ML models, and a grounded Hybrid RAG Pit-Wall Copilot deployed on Neon Postgres and Cloudflare R2.",
+        "datePublished": "2026-12-07",
+        "dateModified": "2026-12-07",
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "https://shaunaksb.github.io/blog/formula-dashboard-telemetry-rag-architecture/"
+        },
+        "author": {
+            "@type": "Person",
+            "name": "Shaunak Balkundi",
+            "url": "https://shaunaksb.github.io/"
+        }
+    }
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6DF8EEBRS9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-6DF8EEBRS9');
+    </script>
+</head>
+<body class="blog-page">
+    <div class="background" id="portrait-bg" data-bg="/images/portrait.webp"></div>
+    <div class="background" id="landscape-bg" data-bg="/images/landscape.webp"></div>
+
+    <div id="content-wrapper">
+        <main id="terminal">
+            <div class="blog-shell">
+                <nav class="blog-nav" aria-label="Blog navigation">
+                    <div class="blog-nav-links">
+                        <span class="blog-nav-prompt">[shaunaksb@portfolio]~/blog$</span>
+                        <a href="/">cd ~ (terminal)</a>
+                        <a href="/blog/">cd .. (posts)</a>
+                        <a href="/mobile.html">gui</a>
+                    </div>
+                    <div class="blog-search-bar">
+                        <label class="blog-search-prompt" for="blog-command-input">$</label>
+                        <input
+                            type="text"
+                            id="blog-command-input"
+                            placeholder="type cd .., cd ~, gui (↑/↓ scroll)"
+                            autocomplete="off"
+                            aria-label="Blog navigation command input"
+                            autofocus
+                        >
+                    </div>
+                    <div id="blog-cmd-feedback" class="blog-cmd-feedback" aria-live="polite"></div>
+                </nav>
+
+                <article class="blog-article">
+                    <a class="blog-back-link" href="/blog/">&larr; Back to all posts</a>
+
+                    <header>
+                        <h1>Formula Dashboard: Compressing 8 Seasons of F1 Telemetry, 9 Local ML Models, and a Grounded Hybrid RAG Pit-Wall Copilot</h1>
+                        <div class="blog-meta">
+                            By Shaunak Balkundi · <time datetime="2026-12-07">2026-12-07</time> · 12 min read
+                        </div>
+                        <div class="blog-tags">
+                            <span class="blog-tag">Data Engineering</span>
+                            <span class="blog-tag">DuckDB</span>
+                            <span class="blog-tag">Hybrid RAG</span>
+                            <span class="blog-tag">Machine Learning</span>
+                            <span class="blog-tag">Django</span>
+                            <span class="blog-tag">Cloudflare R2</span>
+                        </div>
+                    </header>
+
+                    <section>
+                        <p class="lead">Modern Formula 1 timing feeds emit hundreds of thousands of telemetry samples per session. Storing eight seasons inside transactional database rows blows past multi-gigabyte storage ceilings and freezes analytical queries. Formula Dashboard solves this with columnar DuckDB + Option-4 Apache Parquet compaction, nine domain-specific local ML models, and a citation-verified Hybrid RAG Pit-Wall Copilot running cleanly inside serverless RAM limits.</p>
+
+                        <div class="blog-metrics-grid">
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">95.6%</div>
+                                <div class="blog-metric-label">Raw storage cut migrating SQLite rows (~80 MB) to zstd Parquet (~3.5 MB/session)</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">68.3%</div>
+                                <div class="blog-metric-label">Additional Option-4 race cut (session 331: 15.23 MB &rarr; 4.82 MB)</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">0.960 / 1.000</div>
+                                <div class="blog-metric-label">60-Q golden eval Recall@5 (Hybrid RRF / BM25 Cloud Mode)</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">88 / 88</div>
+                                <div class="blog-metric-label">Verified Django + DuckDB + R2 + Cloud analytics backend tests</div>
+                            </div>
+                        </div>
+
+                        <nav class="blog-toc" aria-label="Table of Contents">
+                            <div class="blog-toc-title">$ cat table_of_contents.txt</div>
+                            <ol>
+                                <li><a href="#storage-latency">The Row-Store Bottleneck &amp; Columnar DuckDB Migration</a></li>
+                                <li><a href="#architecture">Resumable Multi-Source Ingestion &amp; Cloud Topology</a></li>
+                                <li><a href="#option4-compaction">Option-4 Compaction: Deduplicating Track Geometry &amp; JSONB Bloat</a></li>
+                                <li><a href="#ml-models">Nine Local ML &amp; Probabilistic Race-Strategy Models</a></li>
+                                <li><a href="#hybrid-rag">Grounded Hybrid RAG Pit-Wall Copilot &amp; 60-Question Ablation</a></li>
+                                <li><a href="#cloud-hardening">Serverless Hardening: Neon Postgres, R2 httpfs &amp; Throttling</a></li>
+                            </ol>
+                        </nav>
+
+                        <h2 id="storage-latency">1. The Row-Store Bottleneck &amp; Columnar DuckDB Migration</h2>
+                        <p>A single two-hour Grand Prix across 20 cars produces roughly 700,000 to 1,000,000 high-frequency telemetry samples carrying speed, throttle, brake pressure, RPM, gear, DRS state, distance, and 3D coordinates. When stored in a normalized relational <code>TelemetryPoint</code> table, SQLite files averaged <strong>~80 MB per session</strong>—meaning eight seasons (2018–2025) would occupy tens of gigabytes of bloated B-tree pages and choke range scans.</p>
+                        <p>Migrating telemetry storage to Apache Parquet (compressed with <code>zstd</code>) queried in-process by <strong>DuckDB 2.0</strong> delivered an immediate <strong>95.6% storage reduction</strong> (~80 MB down to ~3.5 MB average per session) and sub-<strong>12 ms</strong> columnar scans across full-race stints. To support head-to-head ghost-car overlays where drivers cross track sectors at slightly different wall-clock timestamps, samples are projected onto a uniform distance grid:</p>
+                        $$\Delta t(d) = t_A(d) - t_B(d), \qquad d \in [0, L_{\text{circuit}}]$$
+                        <p>On the API boundary, telemetry polylines are passed through Ramer-Douglas-Peucker simplification before serialization, trimming JSON payload sizes by roughly <strong>80%</strong> so Plotly and WebGL views sustain 60 FPS scrubbing without exhausting browser memory.</p>
+
+                        <h2 id="architecture">2. Resumable Multi-Source Ingestion &amp; Cloud Topology</h2>
+                        <p>Historical timing feeds present real operational hazards: older seasons work offline via FastF1 caches, while 2023+ live timing endpoints started requiring authenticated tokens, breaking unauthenticated fetches. Instead of hard-failing, our checkpointed ingestion runner (<code>scripts/bulk_ingest.py</code>) routes sessions automatically across cached FastF1 3.10 feeds and an unauthenticated <strong>OpenF1</strong> ingestion backend (<code>openf1_ingestion.py</code>) throttled politely at 26 requests/min with exact SQLite + Parquet schema parity.</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 330" role="img" aria-label="Formula Dashboard end-to-end data pipeline from ingestion through compaction and Cloudflare R2 to Django, DuckDB, ML, and Hybrid RAG.">
+                                <defs>
+                                    <marker id="fd-arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                    <marker id="fd-arrow-1d" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#4d8f8f" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="328" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">END-TO-END OFFLINE INGESTION, COMPACTION &amp; SERVERLESS SERVING ARCHITECTURE</text>
+
+                                <!-- Row 1: Offline Ingestion & Compaction -->
+                                <rect x="20" y="45" width="165" height="72" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="102" y="68" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">MULTI-SOURCE INGEST</text>
+                                <text x="102" y="86" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">FastF1 3.10 Cache</text>
+                                <text x="102" y="102" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">+ OpenF1 (26 req/m)</text>
+
+                                <line x1="185" y1="81" x2="215" y2="81" stroke="#00ffff" stroke-width="1.6" marker-end="url(#fd-arrow-1)" />
+
+                                <rect x="217" y="45" width="185" height="72" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="309" y="68" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">OPTION-4 COMPACTOR</text>
+                                <text x="309" y="86" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">circuits.parquet (&lt;1MB)</text>
+                                <text x="309" y="102" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">zstd-12 + 14-Key Prune</text>
+
+                                <line x1="402" y1="81" x2="432" y2="81" stroke="#00ffff" stroke-width="1.6" marker-end="url(#fd-arrow-1)" />
+
+                                <rect x="434" y="45" width="170" height="72" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="519" y="68" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">R2 PUBLISHER</text>
+                                <text x="519" y="86" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">r2_publish.py</text>
+                                <text x="519" y="102" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">SHA-256 Diff + SigV4</text>
+
+                                <line x1="604" y1="81" x2="634" y2="81" stroke="#00ffff" stroke-width="1.6" marker-end="url(#fd-arrow-1)" />
+
+                                <rect x="636" y="45" width="164" height="72" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="718" y="68" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">CLOUD OBJECT &amp; DB</text>
+                                <text x="718" y="86" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Cloudflare R2 Parquet</text>
+                                <text x="718" y="102" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Neon Postgres Metadata</text>
+
+                                <!-- Vertical link R2/Neon down to Serverless Runtime -->
+                                <line x1="718" y1="117" x2="718" y2="162" stroke="#00ffff" stroke-width="1.6" marker-end="url(#fd-arrow-1)" />
+
+                                <!-- Row 2: Runtime Serving -->
+                                <rect x="530" y="165" width="270" height="86" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="665" y="187" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">DJANGO 6.1 / DRF RUNTIME</text>
+                                <text x="665" y="205" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">DuckDB httpfs + /tmp LRU Cache</text>
+                                <text x="665" y="221" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Scoped Throttling (120/m &amp; 20/m)</text>
+                                <text x="665" y="237" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Strict 404 (No Live Fallback)</text>
+
+                                <line x1="530" y1="208" x2="495" y2="208" stroke="#4d8f8f" stroke-width="1.6" marker-end="url(#fd-arrow-1d)" />
+
+                                <rect x="275" y="165" width="218" height="86" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="384" y="187" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">ANALYTICS &amp; RAG ENGINE</text>
+                                <text x="384" y="205" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">9 Local ML Models (CPU)</text>
+                                <text x="384" y="221" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">BM25 / Qdrant Hybrid RRF</text>
+                                <text x="384" y="237" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">7 Deterministic Tools + Verifier</text>
+
+                                <line x1="275" y1="208" x2="240" y2="208" stroke="#00ffff" stroke-width="1.6" marker-end="url(#fd-arrow-1)" />
+
+                                <rect x="20" y="165" width="218" height="86" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="129" y="187" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">REACT / TYPESCRIPT UI</text>
+                                <text x="129" y="205" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Plotly Ghost-Car Overlays (60fps)</text>
+                                <text x="129" y="221" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Monte Carlo Strategy Sim</text>
+                                <text x="129" y="237" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Stateless BYOK LLM Headers</text>
+
+                                <rect x="20" y="275" width="780" height="36" rx="4" fill="#091519" stroke="#224549" />
+                                <text x="410" y="297" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="10.5">All live FastF1/OpenF1 scraping stays offline in bulk_ingest.py; production serverless functions read pre-compacted R2 Parquet + Neon.</text>
+                            </svg>
+                            <figcaption>Figure 1: Separation of offline resumable ingestion + Option-4 compaction from the stateless cloud serving plane.</figcaption>
+                        </figure>
+
+                        <h2 id="option4-compaction">3. Option-4 Compaction: Deduplicating Track Geometry &amp; JSONB Bloat</h2>
+                        <p>Even after moving away from SQLite rows, scaling across hundreds of sessions exposed two silent disk hogs inside raw session Parquet files and relational metadata tables:</p>
+                        <ul>
+                            <li><strong>Redundant 3D Coordinates:</strong> Static track coordinates (<code>x, y, z</code>) repeated verbatim across every car and every lap accounted for <strong>52.3%</strong> of uncompressed telemetry column volume—even though all 20 drivers circle the same fixed ribbon of asphalt.</li>
+                            <li><strong>Unbounded JSON Bloat:</strong> FastF1's raw lap dictionary shoved dozens of redundant diagnostic fields into <code>core_lap.extra_data</code>, ballooning relational metadata.</li>
+                        </ul>
+                        <p>Our Option-4 compaction pipeline (<code>scripts/compact_dataset.py</code>) resolves both without sacrificing millisecond read fidelity. First, it extracts canonical track geometry by circuit + year into a shared <code>circuits.parquet</code> lookup (under <strong>1 MB</strong> total across the multi-season dataset) and strips <code>x/y/z</code> from per-session Parquet files. When track maps are requested, DuckDB joins distance onto <code>circuits.parquet</code> via linear interpolation. Second, remaining session telemetry is re-encoded with <code>zstd</code> level 12 compression and <code>row_group_size = 24000</code>, shrinking live Race <code>session_331.parquet</code> from <strong>15.23 MB down to 4.82 MB (31.7% of original size; a 68.3% further cut)</strong>.</p>
+                        <p>Simultaneously, <code>core_lap.extra_data</code> is pruned strictly to a 14-key analytical whitelist—removing <strong>1,205,496 redundant keys</strong>—and compacted with <code>VACUUM</code>, shrinking SQLite metadata from <strong>101.72 MB to 57.78 MB</strong>.</p>
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Artifact / Stage</th>
+                                        <th>Before Compaction</th>
+                                        <th>After Compaction</th>
+                                        <th>Reduction</th>
+                                        <th>Primary Technique</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Session Telemetry (Row vs Parquet)</td>
+                                        <td>~80.0 MB / session (SQLite)</td>
+                                        <td>~3.5 MB / session (Parquet)</td>
+                                        <td>95.6%</td>
+                                        <td>Columnar layout + zstd compression</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Live Race Parquet (<code>session_331</code>)</td>
+                                        <td>15.23 MB</td>
+                                        <td>4.82 MB</td>
+                                        <td>68.3%</td>
+                                        <td>Extract <code>x/y/z</code> (52.3%) + <code>zstd-12</code> + 24k RG</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Shared Track Geometry Atlas</td>
+                                        <td>Duplicated per driver/lap</td>
+                                        <td>&lt; 1.0 MB (<code>circuits.parquet</code>)</td>
+                                        <td>~99%</td>
+                                        <td>Canonical distance-indexed lookup join</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Relational Metadata DB (SQLite)</td>
+                                        <td>101.72 MB</td>
+                                        <td>57.78 MB</td>
+                                        <td>43.2%</td>
+                                        <td>14-key whitelist (1.20M keys pruned) + VACUUM</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h2 id="ml-models">4. Nine Local ML &amp; Probabilistic Race-Strategy Models</h2>
+                        <p>To keep analytical endpoints predictable and cost-free, all predictive modeling runs locally on CPU rather than delegating numeric race engineering to external LLM calls. A prime example is <strong>tyre degradation</strong>: raw lap times get faster every lap even as rubber wears because a Grand Prix car burns ~110 kg of fuel over race distance. Before fitting Bayesian Ridge regression, lap times are fuel-corrected and filtered through a 112% clean-lap gate to reject Safety Car and in/out laps:</p>
+                        $$t_{\text{clean}}(L) = t_{\text{lap}}(L) - \gamma \cdot m_{\text{fuel}}(L), \qquad \gamma \approx 0.035\ \text{s/kg}$$
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Analytics Module</th>
+                                        <th>Method / Algorithm</th>
+                                        <th>Primary Telemetry / Context Inputs</th>
+                                        <th>Pit-Wall Output</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td>Tyre Degradation Curve</td>
+                                        <td><code>BayesianRidge</code> (fuel-corrected)</td>
+                                        <td>Clean laps (&le;112% pace), compound, stint age, fuel mass</td>
+                                        <td>Slope (s/lap) + cliff onset</td>
+                                    </tr>
+                                    <tr>
+                                        <td>2</td>
+                                        <td>Cornering Driver Signatures</td>
+                                        <td>K-Means / DBSCAN Clustering</td>
+                                        <td>Apex min speed, brake initiation dist, throttle onset</td>
+                                        <td>Driving style clusters per turn</td>
+                                    </tr>
+                                    <tr>
+                                        <td>3</td>
+                                        <td>Overtake Probability</td>
+                                        <td><code>XGBoost</code> Classifier</td>
+                                        <td>Closing rate, DRS delta, tyre age gap, sector speed</td>
+                                        <td>Pass likelihood per lap</td>
+                                    </tr>
+                                    <tr>
+                                        <td>4</td>
+                                        <td>Pit Strategy Optimizer</td>
+                                        <td>1,000-Run Monte Carlo Sim</td>
+                                        <td>Pit-loss delta, deg priors, traffic gap distributions</td>
+                                        <td>P10/P50/P90 finish &amp; box window</td>
+                                    </tr>
+                                    <tr>
+                                        <td>5</td>
+                                        <td>Track Evolution Estimator</td>
+                                        <td>Gaussian Process Regression</td>
+                                        <td>Session progression, rubbering-in lap deltas</td>
+                                        <td>Time-varying grip curve</td>
+                                    </tr>
+                                    <tr>
+                                        <td>6</td>
+                                        <td>SC / VSC Deployment Risk</td>
+                                        <td>Cox Proportional Hazards</td>
+                                        <td>Circuit history, lap phase, rain/pack density</td>
+                                        <td>Hazard rate over remaining laps</td>
+                                    </tr>
+                                    <tr>
+                                        <td>7</td>
+                                        <td>Braking &amp; Telemetry Anomalies</td>
+                                        <td>Isolation Forest</td>
+                                        <td>Wheel lockups, deceleration spikes, off-line deltas</td>
+                                        <td>Incident/error timestamps</td>
+                                    </tr>
+                                    <tr>
+                                        <td>8</td>
+                                        <td>DRS Train Topology</td>
+                                        <td>Directed Network Graph</td>
+                                        <td>Pairwise &lt;1.0s interval chains across field</td>
+                                        <td>Train bottleneck &amp; tow index</td>
+                                    </tr>
+                                    <tr>
+                                        <td>9</td>
+                                        <td>ERS Power Clipping</td>
+                                        <td>Kinematic Derivative Profile</td>
+                                        <td>End-of-straight velocity plateau vs acceleration</td>
+                                        <td>Deployment clipping zones (m)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h2 id="hybrid-rag">5. Grounded Hybrid RAG Pit-Wall Copilot &amp; 60-Question Ablation</h2>
+                        <p>Natural-language sports copilots routinely hallucinate lap numbers, invent FIA Sporting Regulations, or misread tyre compounds. Rather than trusting free-form generation, the Pit-Wall Copilot enforces a <strong>tool-first, dual-retrieval architecture</strong> over a curated <strong>400-chunk knowledge base</strong> (55 FIA regulation clauses, 105 Race Control messages, and 240 generated Stint Narratives) paired with <strong>7 deterministic telemetry/ML tools</strong>.</p>
+                        <p>Candidate chunks retrieved from sparse lexical matching (<code>BM25Okapi</code>) and dense CPU ONNX vectors (<code>Qdrant</code> + <code>BAAI/bge-small-en-v1.5</code>) are combined via Reciprocal Rank Fusion ($k = 60$):</p>
+                        $$\text{RRF}(d) = \sum_{r \in \{\text{BM25}, \text{Dense}\}} \frac{1}{k + \text{rank}_r(d)}, \qquad k = 60$$
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 270" role="img" aria-label="Hybrid RAG and deterministic tool routing pipeline with RRF fusion and strict citation grounding verification.">
+                                <defs>
+                                    <marker id="fd-arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="268" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">GROUNDED HYBRID RAG COPILOT &amp; DETERMINISTIC TOOL ROUTER</text>
+
+                                <rect x="18" y="96" width="130" height="72" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="83" y="122" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">INTENT ROUTER</text>
+                                <text x="83" y="140" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">60/60 Exact</text>
+                                <text x="83" y="154" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">Tool vs Reg Split</text>
+
+                                <line x1="148" y1="115" x2="195" y2="75" stroke="#00ffff" stroke-width="1.5" marker-end="url(#fd-arrow-2)" />
+                                <line x1="148" y1="132" x2="195" y2="132" stroke="#00ffff" stroke-width="1.5" marker-end="url(#fd-arrow-2)" />
+                                <line x1="148" y1="149" x2="195" y2="192" stroke="#00ffff" stroke-width="1.5" marker-end="url(#fd-arrow-2)" />
+
+                                <rect x="198" y="45" width="190" height="54" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="293" y="68" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">BM25Okapi SPARSE</text>
+                                <text x="293" y="85" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">2.7 ms p95 | Exact F1 Tokens</text>
+
+                                <rect x="198" y="106" width="190" height="54" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="293" y="129" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">QDRANT + ONNX DENSE</text>
+                                <text x="293" y="146" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">bge-small (16.98 ms embed CPU)</text>
+
+                                <rect x="198" y="167" width="190" height="54" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="293" y="190" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">7 DETERMINISTIC TOOLS</text>
+                                <text x="293" y="207" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">DuckDB Laps + 9 Local ML</text>
+
+                                <line x1="388" y1="72" x2="430" y2="105" stroke="#00ffff" stroke-width="1.5" marker-end="url(#fd-arrow-2)" />
+                                <line x1="388" y1="133" x2="430" y2="133" stroke="#00ffff" stroke-width="1.5" marker-end="url(#fd-arrow-2)" />
+                                <line x1="388" y1="194" x2="430" y2="160" stroke="#00ffff" stroke-width="1.5" marker-end="url(#fd-arrow-2)" />
+
+                                <rect x="433" y="86" width="165" height="92" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="515" y="110" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">RRF (k=60) &amp; GUARD</text>
+                                <text x="515" y="130" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">235/235 Cited Claims</text>
+                                <text x="515" y="146" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">10/10 Adv. Abstention</text>
+                                <text x="515" y="162" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9.5">(Low-RAM = BM25 Mode)</text>
+
+                                <line x1="598" y1="132" x2="628" y2="132" stroke="#00ffff" stroke-width="1.5" marker-end="url(#fd-arrow-2)" />
+
+                                <rect x="631" y="96" width="170" height="72" rx="6" fill="#102429" stroke="#4d8f8f" />
+                                <text x="716" y="120" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">STATELESS BYOK LLM</text>
+                                <text x="716" y="138" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Grounded Answer +</text>
+                                <text x="716" y="154" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Inline [doc_id] Trace</text>
+                            </svg>
+                            <figcaption>Figure 2: Dual-mode RAG execution. BM25-only mode bypasses ~400 MB of local ONNX weights on serverless hosts without degrading recall on F1 entity queries.</figcaption>
+                        </figure>
+
+                        <p>Before finalizing our retrieval defaults, we ran a 60-question golden evaluation benchmark (on CPU / Intel Core i5-1135G7 baseline, 400.8 MB RSS for ONNX embedding + reranking at 16.98 ms embed latency) measuring Retrieval Recall@5, MRR@5, p95 retrieval latency, intent routing, citation grounding, and adversarial abstention:</p>
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Retrieval Strategy</th>
+                                        <th>Recall@5</th>
+                                        <th>MRR@5</th>
+                                        <th>p95 Latency</th>
+                                        <th>Cloud RAM Overhead</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>naive_dense</code> (bge-small only)</td>
+                                        <td>0.860</td>
+                                        <td>0.850</td>
+                                        <td>~17 ms (embed)</td>
+                                        <td>~400.8 MB ONNX + Qdrant</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>hybrid_rerank</code> (MiniLM-L-6-v2)</td>
+                                        <td>0.880</td>
+                                        <td>0.865</td>
+                                        <td>Higher CPU cross-enc</td>
+                                        <td>~400+ MB ONNX + Cross-Encoder</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>hybrid_rrf</code> (BM25 + Dense, k=60)</td>
+                                        <td>0.960</td>
+                                        <td>—</td>
+                                        <td>27.4 ms</td>
+                                        <td>~400.8 MB ONNX</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>bm25_only</code> (Low-RAM Cloud Default)</td>
+                                        <td><strong>1.000</strong></td>
+                                        <td>—</td>
+                                        <td><strong>2.7 ms</strong></td>
+                                        <td><strong>0 MB ONNX (~400 MB saved)</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="blog-callout">
+                            <p><strong>Why BM25 Beat Dense Retrieval on F1 Corpora:</strong> Formula 1 queries lean heavily on high-precision identifiers—three-letter driver codes (<code>VER</code>, <code>LEC</code>), FIA article numbers (<code>Article 54.3</code>), tyre compound labels (<code>C3</code>, <code>INTERMEDIATE</code>), and turn indices. Dense embeddings occasionally smoothed near-synonyms across regulations, whereas exact lexical matching paired with structured 7-tool dispatch hit <strong>1.000 Recall@5</strong> at <strong>2.7 ms p95</strong> and eliminated ~400 MB of ONNX RAM overhead—making zero-cost serverless deployment effortless. Across the suite, intent routing scored <strong>60/60</strong>, citation grounding hit <strong>235/235 (1.000)</strong>, and adversarial out-of-scope abstention hit <strong>10/10 (1.000)</strong>.</p>
+                        </div>
+
+                        <h2 id="cloud-hardening">6. Serverless Hardening: Neon Postgres, R2 httpfs &amp; Throttling</h2>
+                        <p>Deploying cleanly on serverless hosts required strict boundary discipline. First, we permanently removed live FastF1 and OpenF1 fallbacks from HTTP request handlers: uningested sessions immediately return HTTP <code>404</code> rather than stalling a request worker for 90 seconds scraping upstream APIs. Second, Parquet reads resolve cleanly through DuckDB's <code>httpfs</code> extension against <strong>Cloudflare R2</strong> backed by a <code>/tmp</code> LRU cache, while relational metadata runs on <strong>Neon Postgres</strong> via <code>DATABASE_URL</code> with <code>CONN_MAX_AGE=0</code> for pooled serverless safety.</p>
+
+<pre><code># Read compacted session telemetry directly from R2 or local /tmp LRU cache
+def query_lap_telemetry(duck_conn, parquet_uri: str, circuits_uri: str, circuit_key: str):
+    return duck_conn.execute(
+        """
+        SELECT t.distance, t.speed, t.throttle, t.brake, c.x, c.y
+        FROM read_parquet(?) AS t
+        ASOF JOIN read_parquet(?) AS c
+          ON c.circuit_key = ? AND t.distance &gt;= c.distance
+        ORDER BY t.distance ASC
+        """,
+        [parquet_uri, circuits_uri, circuit_key],
+    ).fetchall()</code></pre>
+
+                        <p>Finally, public endpoints are guarded by scoped DRF rate limits (<code>120/min</code> anonymous general traffic, <code>20/min</code> on the copilot endpoint), fail-open SHA-256 hashed-IP <code>ApiUsageEvent</code> observability, and stateless Bring-Your-Own-Key LLM forwarding (<code>X-LLM-*</code> headers never written to disk)—verified across <strong>88 passing backend tests</strong>.</p>
+                    </section>
+                </article>
+            </div>
+        </main>
+        <button id="switch-to-mobile" class="button" type="button">Switch to GUI</button>
+    </div>
+
+    <footer id="footer">
+        <a href="https://github.com/Shaunaksb/shaunaksb.github.io" target="_blank" rel="noopener noreferrer">Made by Shaunak Balkundi</a>
+        · <a href="/blog/">Blog</a>
+    </footer>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }] });"></script>
+    <script type="module" src="/js/main-blog-post.js"></script>
+</body>
+</html>

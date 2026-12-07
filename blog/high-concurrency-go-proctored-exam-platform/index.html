@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architecting a 5,000-Candidate Proctored Exam Platform in Go, Redis Streams, and Polyglot Storage | Shaunak Balkundi</title>
+    <meta name="description" content="Architectural deep dive into a modular Go 1.27 microservices exam engine engineered for 5,000 concurrent candidates and 500 autosaves/sec using Redis Streams write-behind coalescing, PostgreSQL, MongoDB, and HMAC/AES-GCM transit security.">
+    <meta name="keywords" content="Go Microservices, Redis Streams, Distributed Systems, Proctored Exam Platform, PostgreSQL, MongoDB, Write-Behind Caching, Shaunak Balkundi">
+    <meta name="author" content="Shaunak Balkundi">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://shaunaksb.github.io/blog/high-concurrency-go-proctored-exam-platform/">
+    <link rel="icon" href="/images/favicon.ico" type="image/x-icon">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Architecting a 5,000-Candidate Proctored Exam Platform in Go, Redis Streams, and Polyglot Storage">
+    <meta property="og:description" content="Eliminating 09:00 AM thundering-herd DB collapses with pre-exam Redis pool warmup, XREADGROUP write-behind coalescing, polyglot PG/Mongo/S3 storage, and HMAC/AES-GCM security.">
+    <meta property="og:url" content="https://shaunaksb.github.io/blog/high-concurrency-go-proctored-exam-platform/">
+    <meta property="og:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta property="og:site_name" content="Shaunak Balkundi">
+    <meta property="article:published_time" content="2026-12-07">
+    <meta property="article:author" content="Shaunak Balkundi">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="5,000-Candidate Proctored Exam Platform in Go &amp; Redis Streams">
+    <meta name="twitter:description" content="How decoupled Go microservices, pre-exam Redis pool warmup, and write-behind coalescing absorb launch spikes and sustained 500 req/s autosave bursts.">
+    <meta name="twitter:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta name="twitter:creator" content="@ShaunakBalkundi">
+
+    <link rel="stylesheet" href="/css/terminal.css">
+    <link rel="stylesheet" href="/css/blog.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Architecting a 5,000-Candidate Proctored Exam Platform in Go, Redis Streams, and Polyglot Storage",
+        "description": "Architectural deep dive into a modular Go microservices exam engine engineered for 5,000 concurrent candidates and 500 autosaves/sec using Redis Streams write-behind coalescing and polyglot storage.",
+        "datePublished": "2026-12-07",
+        "dateModified": "2026-12-07",
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "https://shaunaksb.github.io/blog/high-concurrency-go-proctored-exam-platform/"
+        },
+        "author": {
+            "@type": "Person",
+            "name": "Shaunak Balkundi",
+            "url": "https://shaunaksb.github.io/"
+        }
+    }
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6DF8EEBRS9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-6DF8EEBRS9');
+    </script>
+</head>
+<body class="blog-page">
+    <div class="background" id="portrait-bg" data-bg="/images/portrait.webp"></div>
+    <div class="background" id="landscape-bg" data-bg="/images/landscape.webp"></div>
+
+    <div id="content-wrapper">
+        <main id="terminal">
+            <div class="blog-shell">
+                <nav class="blog-nav" aria-label="Blog navigation">
+                    <div class="blog-nav-links">
+                        <span class="blog-nav-prompt">[shaunaksb@portfolio]~/blog$</span>
+                        <a href="/">cd ~ (terminal)</a>
+                        <a href="/blog/">cd .. (posts)</a>
+                        <a href="/mobile.html">gui</a>
+                    </div>
+                    <div class="blog-search-bar">
+                        <label class="blog-search-prompt" for="blog-command-input">$</label>
+                        <input
+                            type="text"
+                            id="blog-command-input"
+                            placeholder="type cd .., cd ~, gui (↑/↓ scroll)"
+                            autocomplete="off"
+                            aria-label="Blog navigation command input"
+                            autofocus
+                        >
+                    </div>
+                    <div id="blog-cmd-feedback" class="blog-cmd-feedback" aria-live="polite"></div>
+                </nav>
+
+                <article class="blog-article">
+                    <a class="blog-back-link" href="/blog/">&larr; Back to all posts</a>
+
+                    <header>
+                        <h1>Architecting a 5,000-Candidate Proctored Exam Platform in Go, Redis Streams, and Polyglot Storage</h1>
+                        <div class="blog-meta">
+                            By Shaunak Balkundi · <time datetime="2026-12-07">2026-12-07</time> · 11 min read
+                        </div>
+                        <div class="blog-tags">
+                            <span class="blog-tag">Go</span>
+                            <span class="blog-tag">Distributed Systems</span>
+                            <span class="blog-tag">Redis Streams</span>
+                            <span class="blog-tag">PostgreSQL</span>
+                            <span class="blog-tag">MongoDB</span>
+                            <span class="blog-tag">Security</span>
+                        </div>
+                    </header>
+
+                    <section>
+                        <p class="lead">High-stakes examinations have one of the nastiest traffic shapes in backend engineering: zero traffic at 08:59:50 AM, 5,000 simultaneous paper-load requests at 09:00:00 AM, and hundreds of continuous answer autosaves per second thereafter. This writeup details how we designed a decoupled Go microservices backend to survive launch spikes, decouple write bursts with Redis Streams, and enforce cryptographic integrity without exposing proprietary source code.</p>
+
+                        <div class="blog-callout">
+                            <p><strong>Scope Note:</strong> Because the platform was engineered under an organizational codebase, this post discusses only system architecture, data topologies, security protocols, and illustrative Go concurrency patterns—no proprietary source code or internal environment identifiers are included.</p>
+                        </div>
+
+                        <div class="blog-metrics-grid">
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">5,000</div>
+                                <div class="blog-metric-label">Concurrent candidate launch capacity target &amp; load harness</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">500 req/s</div>
+                                <div class="blog-metric-label">Sustained answer autosave &amp; telemetry write-behind design target</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">&lt; 1 ms</div>
+                                <div class="blog-metric-label">Redis Stream XADD enqueue critical path (offloading MongoDB I/O)</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">3 Services</div>
+                                <div class="blog-metric-label">Decoupled Go domains behind an OIDC + HMAC API Gateway</div>
+                            </div>
+                        </div>
+
+                        <nav class="blog-toc" aria-label="Table of Contents">
+                            <div class="blog-toc-title">$ cat table_of_contents.txt</div>
+                            <ol>
+                                <li><a href="#thundering-herd">The 09:00 AM Thundering Herd &amp; Write Amplification</a></li>
+                                <li><a href="#topology">Modular Go Monorepo &amp; Polyglot Persistence</a></li>
+                                <li><a href="#warmup">Zero-Amplification Launch via Pre-Exam Redis Pool Warmup</a></li>
+                                <li><a href="#write-behind">Redis Streams Write-Behind &amp; In-Memory Coalescing Workers</a></li>
+                                <li><a href="#security">Transit Integrity: HMAC-SHA256, AES-256-GCM &amp; OIDC JWKS</a></li>
+                                <li><a href="#adaptive-proctoring">Adaptive Proctoring Telemetry &amp; Web Audio DSP Design</a></li>
+                            </ol>
+                        </nav>
+
+                        <h2 id="thundering-herd">1. The 09:00 AM Thundering Herd &amp; Write Amplification</h2>
+                        <p>Typical CRUD web applications experience smooth diurnal traffic curves. Timed assessments do not. At the exact second an exam opens, 5,000 browser clients simultaneously request authentication validation, allotment checks, randomized question sets, and active attempt initialization. If every launch triggers uncached multi-table SQL joins and random document sampling, database CPU pins to 100% before the first minute finishes.</p>
+                        <p>Worse still, once candidates begin clicking radio buttons or editing short-answer inputs, naive autosave loops fire HTTP PATCH requests on every state change. Five thousand active candidates generating an edit every 10 seconds produces a baseline <strong>500 write requests per second</strong>—most of which overwrite the exact same <code>(attempt_id, question_id)</code> key repeatedly.</p>
+
+                        <h2 id="topology">2. Modular Go Monorepo &amp; Polyglot Persistence</h2>
+                        <p>To keep domain boundaries clean while sharing typed Go packages, telemetry middlewares, and storage drivers, the platform is structured as a Go 1.27 monorepo compiling four binaries: <code>cmd/gateway</code>, <code>cmd/core-svc</code>, <code>cmd/question-svc</code>, and <code>cmd/telemetry-svc</code>. Rather than forcing transactional allotments and semi-structured question documents into one database engine, storage responsibilities are partitioned strictly by access pattern:</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 340" role="img" aria-label="Go microservices architecture connecting Gateway, core-svc, question-svc, telemetry-svc, Redis Streams, PostgreSQL, MongoDB, and S3/MinIO.">
+                                <defs>
+                                    <marker id="ex-arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                    <marker id="ex-arrow-1d" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#4d8f8f" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="338" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">MODULAR GO MICROSERVICES &amp; POLYGLOT STORAGE TOPOLOGY</text>
+
+                                <!-- Client -->
+                                <rect x="20" y="128" width="135" height="84" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="87" y="152" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">REACT CLIENT</text>
+                                <text x="87" y="170" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">5,000 Candidates</text>
+                                <text x="87" y="186" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">HMAC + AES-GCM</text>
+                                <text x="87" y="202" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9.5">Adaptive Telemetry</text>
+
+                                <line x1="155" y1="170" x2="188" y2="170" stroke="#00ffff" stroke-width="1.6" marker-end="url(#ex-arrow-1)" />
+
+                                <!-- Gateway -->
+                                <rect x="190" y="114" width="132" height="112" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="256" y="140" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">cmd/gateway</text>
+                                <text x="256" y="160" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Gin Reverse Proxy</text>
+                                <text x="256" y="176" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">OIDC JWKS Verify</text>
+                                <text x="256" y="192" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">X-Payload-HMAC</text>
+                                <text x="256" y="208" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9.5">Role + Rate Guards</text>
+
+                                <!-- Branches to 3 services -->
+                                <line x1="322" y1="138" x2="372" y2="74" stroke="#4d8f8f" stroke-width="1.5" marker-end="url(#ex-arrow-1d)" />
+                                <line x1="322" y1="170" x2="372" y2="170" stroke="#00ffff" stroke-width="1.6" marker-end="url(#ex-arrow-1)" />
+                                <line x1="322" y1="202" x2="372" y2="266" stroke="#00ffff" stroke-width="1.6" marker-end="url(#ex-arrow-1)" />
+
+                                <!-- Service 1: core-svc -->
+                                <rect x="374" y="42" width="165" height="66" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="456" y="64" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">cmd/core-svc</text>
+                                <text x="456" y="81" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Auth, Exams, Allotments</text>
+                                <text x="456" y="96" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Results &amp; Audit Logs</text>
+
+                                <!-- Service 2: question-svc -->
+                                <rect x="374" y="136" width="165" height="68" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="456" y="158" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">cmd/question-svc</text>
+                                <text x="456" y="175" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">15m Pre-Warm Worker</text>
+                                <text x="456" y="191" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">AES-256-GCM Paper Issue</text>
+
+                                <!-- Service 3: telemetry-svc -->
+                                <rect x="374" y="232" width="165" height="72" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="456" y="254" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">cmd/telemetry-svc</text>
+                                <text x="456" y="271" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">&lt;1 ms XADD Enqueue</text>
+                                <text x="456" y="287" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">XREADGROUP Coalescers</text>
+
+                                <!-- Arrows to storage -->
+                                <line x1="539" y1="75" x2="594" y2="75" stroke="#4d8f8f" stroke-width="1.5" marker-end="url(#ex-arrow-1d)" />
+                                <line x1="539" y1="158" x2="594" y2="145" stroke="#00ffff" stroke-width="1.5" marker-end="url(#ex-arrow-1)" />
+                                <line x1="539" y1="184" x2="594" y2="205" stroke="#4d8f8f" stroke-width="1.5" marker-end="url(#ex-arrow-1d)" />
+                                <line x1="539" y1="256" x2="594" y2="158" stroke="#00ffff" stroke-width="1.5" marker-end="url(#ex-arrow-1)" />
+                                <line x1="539" y1="282" x2="594" y2="282" stroke="#4d8f8f" stroke-width="1.5" marker-end="url(#ex-arrow-1d)" />
+
+                                <!-- Storage stack -->
+                                <rect x="596" y="42" width="204" height="58" rx="6" fill="#091519" stroke="#4d8f8f" />
+                                <text x="698" y="64" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">PostgreSQL (GORM)</text>
+                                <text x="698" y="82" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">ACID Users, Exams, Scores</text>
+
+                                <rect x="596" y="114" width="204" height="62" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="698" y="136" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">Redis 7 (Streams + Pools)</text>
+                                <text x="698" y="153" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Pre-warmed question sets</text>
+                                <text x="698" y="167" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">stream:answers &amp; telemetry</text>
+
+                                <rect x="596" y="190" width="204" height="58" rx="6" fill="#091519" stroke="#4d8f8f" />
+                                <text x="698" y="212" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">MongoDB v2 (BulkWrite)</text>
+                                <text x="698" y="230" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Questions, Attempts, Answers</text>
+
+                                <rect x="596" y="262" width="204" height="52" rx="6" fill="#091519" stroke="#4d8f8f" />
+                                <text x="698" y="284" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">AWS S3 / MinIO Snapshots</text>
+                                <text x="698" y="301" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">STORAGE_DRIVER=local|s3</text>
+                            </svg>
+                            <figcaption>Figure 1: Three domain services behind a stateless Go Gin API Gateway, isolating transactional consistency (PostgreSQL) from high-velocity answer buffering (Redis Streams) and document flexibility (MongoDB).</figcaption>
+                        </figure>
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Data Store</th>
+                                        <th>Owned Domain Models / Streams</th>
+                                        <th>Why Chosen Here</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>PostgreSQL (GORM)</td>
+                                        <td><code>User</code>, <code>Exam</code>, <code>ExamAllotment</code>, <code>ExamResult</code>, <code>EventLog</code></td>
+                                        <td>Strict ACID guarantees for eligibility, schedule windows, and final grades</td>
+                                    </tr>
+                                    <tr>
+                                        <td>MongoDB v2</td>
+                                        <td><code>questions</code>, <code>active_attempts</code>, <code>student_submissions</code>, <code>proctoring_snapshots</code></td>
+                                        <td>Polymorphic MCQ/MSQ/BIN/short-answer schemas + negative-marking weights</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Redis 7 (<code>go-redis/v9</code>)</td>
+                                        <td>Difficulty-bucket question pools, <code>stream:answers</code>, <code>stream:telemetry</code></td>
+                                        <td>Sub-ms launch delivery + persistent consumer-group buffering</td>
+                                    </tr>
+                                    <tr>
+                                        <td>AWS S3 / MinIO</td>
+                                        <td>Flagged proctoring webcam frames &amp; exam artifacts</td>
+                                        <td>Environment-swappable via <code>STORAGE_DRIVER=local|s3</code></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h2 id="warmup">3. Zero-Amplification Launch via Pre-Exam Redis Pool Warmup</h2>
+                        <p>If 5,000 candidates launch at 09:00:00 AM and each paper draws a stratified random sample across Easy, Medium, and Hard difficulty tiers, querying MongoDB per candidate amplifies read load dramatically. Instead, a scheduled warmup worker in <code>question-svc</code> wakes up <strong>15 minutes prior to every scheduled exam window</strong>, queries the exam's question bank once, partitions questions by difficulty tier into Redis sets/lists, and warms an O(1) lookup key.</p>
+                        <p>When a candidate hits launch, <code>question-svc</code> samples directly from the pre-warmed Redis pools in sub-millisecond memory latency, freezes the randomized question order inside <code>active_attempts</code>, and ships the payload encrypted without waking the primary question database.</p>
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Load Phase</th>
+                                        <th>Naïve Direct-DB Architecture</th>
+                                        <th>Pre-Warmed + Write-Behind Architecture</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>T &minus; 15 min</td>
+                                        <td>Cluster idle</td>
+                                        <td>1 batch read per exam hydrates Redis difficulty pools</td>
+                                    </tr>
+                                    <tr>
+                                        <td>T + 00:00 (Launch)</td>
+                                        <td>5,000 concurrent bank filters + joins &rarr; DB CPU saturation</td>
+                                        <td>O(1) Redis pool reads; zero MongoDB question-bank read amplification</td>
+                                    </tr>
+                                    <tr>
+                                        <td>T + 00:01..End (Autosaves)</td>
+                                        <td>500 req/s synchronous document updates contend on collection locks</td>
+                                        <td>&lt;1 ms Redis <code>XADD</code>; worker coalesces edits into bulk upserts</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Redis Outage Degradation</td>
+                                        <td>Immediate hard failure if Redis-only</td>
+                                        <td>Automatic runtime fallback directly to MongoDB write path</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h2 id="write-behind">4. Redis Streams Write-Behind &amp; In-Memory Coalescing Workers</h2>
+                        <p>Accepting an answer autosave HTTP request does not require blocking on durable disk fsync inside MongoDB—so long as the mutation is durably persisted to an append-only Redis Stream before returning <code>202 Accepted</code>. When an HTTP handler in <code>telemetry-svc</code> receives an answer update, it appends a compact event to <code>stream:answers</code> via <code>XADD</code> and returns in under a millisecond.</p>
+                        <p>Behind the stream, a Goroutine worker pool reads batches using Redis consumer groups (<code>XREADGROUP</code>). Crucially, candidates frequently toggle between options A, B, and C within seconds; naïvely replaying every single stream entry to MongoDB wastes write IOPS. Instead, the consumer batcher builds a hash map keyed by <code>(attempt_id, question_id)</code> keeping only the <strong>latest timestamped selection</strong> per pair, flushes the entire deduplicated batch with a single MongoDB <code>BulkWrite</code> upsert, and acknowledges messages with <code>XACK</code> only after the bulk write succeeds:</p>
+
+<pre><code>// Illustrative Go XREADGROUP coalescing loop (pattern overview, non-proprietary)
+func flushBatch(ctx context.Context, rdb *redis.Client, coll *mongo.Collection) error {
+    streams, err := rdb.XReadGroup(ctx, &amp;redis.XReadGroupArgs{
+        Group:    "autosave-workers",
+        Consumer: "worker-1",
+        Streams:  []string{"stream:answers", "&gt;"},
+        Count:    250,
+        Block:    200 * time.Millisecond,
+    }).Result()
+    if err != nil || len(streams) == 0 {
+        return err
+    }
+
+    // Coalesce repeated edits to the same (attempt_id, question_id) in memory
+    latest := make(map[answerKey]answerDelta)
+    ackIDs := make([]string, 0, 250)
+    for _, msg := range streams[0].Messages {
+        delta := decodeDelta(msg.Values)
+        key := answerKey{AttemptID: delta.AttemptID, QuestionID: delta.QuestionID}
+        if prev, ok := latest[key]; !ok || delta.ClientSeq &gt; prev.ClientSeq {
+            latest[key] = delta
+        }
+        ackIDs = append(ackIDs, msg.ID)
+    }
+
+    // Persist coalesced upserts in a single ordered=false BulkWrite before XACK
+    if err := bulkUpsertAnswers(ctx, coll, latest); err != nil {
+        return err // unacknowledged entries remain safely in PEL for retry
+    }
+    return rdb.XAck(ctx, "stream:answers", "autosave-workers", ackIDs...).Err()
+}</code></pre>
+
+                        <p>If Redis is disabled or unreachable during deployment, the ingress service transparently switches to a direct-DB fallback path so exams never lose durability or halt mid-session.</p>
+
+                        <h2 id="security">5. Transit Integrity: HMAC-SHA256, AES-256-GCM &amp; OIDC JWKS</h2>
+                        <p>Proctored assessments are adversarial environments where tampered client timestamps, replayed answers, or leaked question banks invalidate an entire cohort. The Go gateway and microservice perimeter enforce defense-in-depth across identity, wire confidentiality, and request authentication:</p>
+                        <ul>
+                            <li><strong>Pluggable OIDC Verification:</strong> Configurable via <code>AUTH_MODE=local_mock|inherited</code>. In production mode, the gateway validates RS256/ES256 JWT signatures directly against upstream OpenID Connect discovery and dynamic <code>JWKS_URL</code> key rotation—eliminating shared static secrets.</li>
+                            <li><strong>Constant-Time Request Signing:</strong> Mutating answer submissions and telemetry payloads carry <code>X-Payload-HMAC</code> headers verified via constant-time <code>hmac.Equal</code> (<code>HMAC-SHA256</code>) inside gateway middleware to defeat timing side-channels and naive payload tampering.</li>
+                            <li><strong>Encrypted Question Delivery:</strong> Sensitive exam papers and answer manifests are sealed with authenticated encryption (<code>AES-256-GCM</code>) so raw static assets cannot simply be scraped out of browser network caches prior to launch.</li>
+                        </ul>
+
+                        <h2 id="adaptive-proctoring">6. Adaptive Proctoring Telemetry &amp; Web Audio DSP Design</h2>
+                        <p>Heavyweight browser proctoring scripts often melt candidate laptops by running continuous full-rate frame capture and heavy ML models every 200 ms. To stay under budget on modest student hardware, the client telemetry subsystem is architected as a two-state finite-state machine coupled with lightweight spectral audio analysis:</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 220" role="img" aria-label="Adaptive proctoring finite-state machine transitioning from low-CPU passive monitoring to rapid alert inspection and snapshot capture.">
+                                <defs>
+                                    <marker id="ex-arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                    <marker id="ex-arrow-2b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#9bc2c2" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="218" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">ADAPTIVE CLIENT PROCTORING FINITE-STATE MACHINE (DESIGN ARCHITECTURE)</text>
+
+                                <rect x="35" y="65" width="210" height="84" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="140" y="89" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">STATE 1: PASSIVE</text>
+                                <text x="140" y="108" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">2.5s Check Cadence</text>
+                                <text x="140" y="124" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">&lt; 2% CPU Budget Target</text>
+                                <text x="140" y="139" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Web Audio Bandpass Gate</text>
+
+                                <!-- Forward top arrow Passive -> Alert -->
+                                <path d="M245,88 C280,68 300,68 332,88" fill="none" stroke="#00ffff" stroke-width="1.6" marker-end="url(#ex-arrow-2)" />
+                                <text x="288" y="64" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="9">Anomaly Detected</text>
+
+                                <!-- Return bottom arrow Alert -> Passive -->
+                                <path d="M332,126 C300,146 280,146 245,126" fill="none" stroke="#9bc2c2" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#ex-arrow-2b)" />
+                                <text x="288" y="158" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Resolved &lt; 5s</text>
+
+                                <rect x="334" y="65" width="215" height="84" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="441" y="89" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">STATE 2: ALERT WINDOW</text>
+                                <text x="441" y="108" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">1.0s Verification Cadence</text>
+                                <text x="441" y="124" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">5s Candidate Self-Correction</text>
+                                <text x="441" y="139" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Voice + Lip-Motion Cross-Check</text>
+
+                                <line x1="549" y1="107" x2="588" y2="107" stroke="#00ffff" stroke-width="1.6" marker-end="url(#ex-arrow-2)" />
+                                <text x="568" y="96" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="9">&ge;5s</text>
+
+                                <rect x="590" y="65" width="198" height="84" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="689" y="89" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">VIOLATION FLUSH</text>
+                                <text x="689" y="108" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">stream:telemetry XADD</text>
+                                <text x="689" y="124" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="10">S3 Frame Evidence Upload</text>
+                                <text x="689" y="139" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">PostgreSQL Audit EventLog</text>
+
+                                <rect x="35" y="172" width="753" height="32" rx="4" fill="#091519" stroke="#224549" />
+                                <text x="411" y="192" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="10">Distinguishes persistent speech from transient coughs/keyboard clicks using bandpass energy + lip movement before flagging.</text>
+                            </svg>
+                            <figcaption>Figure 2: Two-tier adaptive telemetry FSM designed to hold passive browser CPU overhead below 2% while eliminating false positives from brief ambient noise.</figcaption>
+                        </figure>
+
+                        <p>Notice the explicit grace period: a single cough, door slam, or accidental tab look-away promotes the client into the <code>1.0s</code> Alert check rather than immediately logging an irreversible violation. Using Web Audio API bandpass filtering in the vocal fundamental range cross-checked against lip-movement variance, candidates receive a 5-second window to self-correct before any frame is uploaded to S3/MinIO or committed to the PostgreSQL <code>EventLog</code>.</p>
+                    </section>
+                </article>
+            </div>
+        </main>
+        <button id="switch-to-mobile" class="button" type="button">Switch to GUI</button>
+    </div>
+
+    <footer id="footer">
+        <a href="https://github.com/Shaunaksb/shaunaksb.github.io" target="_blank" rel="noopener noreferrer">Made by Shaunak Balkundi</a>
+        · <a href="/blog/">Blog</a>
+    </footer>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }] });"></script>
+    <script type="module" src="/js/main-blog-post.js"></script>
+</body>
+</html>

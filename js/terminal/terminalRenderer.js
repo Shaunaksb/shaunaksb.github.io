@@ -18,6 +18,11 @@ function createEl(doc, tag, options = {}) {
     if (options.text !== undefined) {
         el.textContent = options.text;
     }
+    if (options.attrs) {
+        Object.entries(options.attrs).forEach(([key, value]) => {
+            el.setAttribute(key, value);
+        });
+    }
     if (options.dataset) {
         Object.entries(options.dataset).forEach(([key, value]) => {
             el.dataset[key] = value;
@@ -121,25 +126,47 @@ export function renderSkills(skills, doc = document) {
  * @returns {HTMLElement}
  */
 export function renderProjects(projects, doc = document) {
-    const items = projects.map((project, index) =>
-        createEl(doc, 'div', {
-            className: 'terminal-item',
-            children: [
+    const items = projects.map((project, index) => {
+        const children = [
+            createEl(doc, 'div', {
+                className: 'terminal-item-title',
+                text: `${index + 1}. ${project.title}`
+            }),
+            createEl(doc, 'div', {
+                className: 'terminal-item-subtitle',
+                text: project.subtitle
+            }),
+            createEl(doc, 'ul', {
+                className: 'terminal-list',
+                children: project.highlights.map((item) => createEl(doc, 'li', { text: item }))
+            })
+        ];
+
+        if (Array.isArray(project.links) && project.links.length > 0) {
+            children.push(
                 createEl(doc, 'div', {
-                    className: 'terminal-item-title',
-                    text: `${index + 1}. ${project.title}`
-                }),
-                createEl(doc, 'div', {
-                    className: 'terminal-item-subtitle',
-                    text: project.subtitle
-                }),
-                createEl(doc, 'ul', {
-                    className: 'terminal-list',
-                    children: project.highlights.map((item) => createEl(doc, 'li', { text: item }))
+                    className: 'terminal-project-links',
+                    children: project.links.map((link) => {
+                        const attrs = { href: link.url };
+                        if (link.external) {
+                            attrs.target = '_blank';
+                            attrs.rel = 'noopener noreferrer';
+                        }
+                        return createEl(doc, 'a', {
+                            className: 'terminal-project-link',
+                            text: `[${link.label}]`,
+                            attrs
+                        });
+                    })
                 })
-            ]
-        })
-    );
+            );
+        }
+
+        return createEl(doc, 'div', {
+            className: 'terminal-item',
+            children
+        });
+    });
 
     return createEl(doc, 'div', {
         className: 'command-output',

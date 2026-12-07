@@ -91,6 +91,96 @@ export const portfolioData = deepFreeze({
     ],
     projects: [
         {
+            title: 'Formula Dashboard — F1 Telemetry, ML Strategy & Hybrid RAG Copilot',
+            subtitle: 'Django 6, DuckDB, Apache Parquet, Qdrant, Cloudflare R2, React & TypeScript',
+            highlights: [
+                'Engineered a resumable FastF1 + OpenF1 telemetry pipeline and Option-4 Parquet compaction workflow cutting session storage by 95.6% (SQLite -> Parquet) plus an additional 68.3% via shared circuits.parquet and zstd-12.',
+                'Built 9 local CPU analytics models (fuel-corrected BayesianRidge tyre degradation, 1,000-run Monte Carlo pit strategy, XGBoost overtake probability, Cox SC/VSC hazards, and anomaly detection).',
+                'Shipped a citation-grounded Hybrid RAG Pit-Wall Copilot hitting 0.960 Recall@5 (Hybrid RRF) and 1.000 Recall@5 (2.7 ms Low-RAM BM25 cloud mode) over Cloudflare R2 + Neon Postgres, backed by 88 passing backend tests.'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/formula-dashboard-telemetry-rag-architecture/'
+                }
+            ]
+        },
+        {
+            title: 'High-Concurrency Proctored Examination Platform',
+            subtitle: 'Go Microservices, Redis Streams, PostgreSQL, MongoDB, AWS S3 & React',
+            highlights: [
+                'Architected 4 decoupled Go binaries (API Gateway, Core, Question, Telemetry) across PostgreSQL for ACID grades/allotments, MongoDB for polymorphic exam sheets, and S3/MinIO for evidence frames.',
+                'Mitigated 5,000-candidate launch spikes via 15-minute pre-exam Redis difficulty-pool warmup and buffered burst autosaves (500 req/s design target) through XREADGROUP write-behind coalescing workers.',
+                'Enforced constant-time HMAC-SHA256 request signing, AES-256-GCM exam encryption, dynamic OIDC JWKS verification, and a <2% CPU adaptive proctoring telemetry state machine.'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/high-concurrency-go-proctored-exam-platform/'
+                }
+            ]
+        },
+        {
+            title: 'Real-Time Causal Tactile Gripper Controller',
+            subtitle: 'Embedded C (Arduino Mega), Spike-Gated Kalman Filter & PyTorch Causal 1D CNN',
+            highlights: [
+                'Replaced 8-sample non-causal offline filters on three 3x3 piezoresistive arrays (27 channels) with an exact zero-lookahead Spike-Gated 2-State Kalman Filter running in 540 bytes of Arduino Mega SRAM.',
+                'Trained a 38,850-parameter dilated Causal 1D CNN (1.71 ms 3-array CPU inference) evaluated via 5-fold trial-grouped cross-validation (85.42% accuracy / 82.97% Macro-F1 across 45 clean dynamic trials).',
+                'Validated SmoothDualPhasePolicy in closed-loop replay across 2x-4.4x baseline resistance drift, achieving 0/45 missed contacts, 84.8% calm deadband hold, and bounded mean step adjustments.'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/real-time-causal-tactile-gripper-controller/'
+                }
+            ]
+        },
+        {
+            title: 'Cache-Conscious Rust LSM-Tree Storage Engine',
+            subtitle: 'Rust, Lock-Free SkipList, Epoch-Based Reclamation, 64-Byte Aligned SSTables & LZ4/Zstd',
+            highlights: [
+                'Implemented a lock-free concurrent CAS SkipList MemTable using Harris pointer tagging and Epoch-Based Reclamation, sustaining 1M operations across 16 threads in 0.84 s with 0-byte memory leak diff.',
+                'Designed prefix-compressed SSTables with #[repr(align(64))] L1/L2 cache-line aligned restart arrays, LZ4/Zstd block codecs, CRC32 trailers, and Kirsch-Mitzenmacher Bloom filters (<2% FPR at 10 bits/key).',
+                'Built self-healing WAL truncation recovery, binary CRC32 manifests, range-delete tombstones, and cooperative work-stealing L0-L6 compaction verified across 33 tests (WAF ~ 1.0, random SAF < 2.0).'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/cache-conscious-rust-lsm-storage-engine/'
+                },
+                {
+                    label: 'GitHub',
+                    url: 'https://github.com/Shaunaksb/LSMEngine',
+                    external: true
+                }
+            ]
+        },
+        {
+            title: 'CloudForge — Self-Service Git-to-Kubernetes CI/CD Console',
+            subtitle: 'Node.js, Express 5, React 19, Docker, Trivy, Kubernetes (k3s), PostgreSQL & AWS EC2',
+            highlights: [
+                'Built a 7-stage Git-to-Kubernetes pipeline state machine (QUEUED through RUNNING) powered by non-blocking child_process.spawn execution and real-time Server-Sent Events (SSE) log streaming.',
+                'Integrated automated Aqua Trivy vulnerability JSON parsing into structured severity dashboards alongside zero-YAML Deployment + Service synthesis, rollout health checks, and one-click rollbacks.',
+                'Deployed the control plane on AWS EC2 (Ubuntu 24.04 + Nginx + k3s) with Kubernetes Metrics Server telemetry streaming live pod CPU and memory charts to the React 19 UI.'
+            ],
+            links: [
+                {
+                    label: 'Read Deep Dive',
+                    url: '/blog/cloudforge-git-to-kubernetes-cicd-console/'
+                },
+                {
+                    label: 'Frontend Repo',
+                    url: 'https://github.com/Shaunaksb/TheBox',
+                    external: true
+                },
+                {
+                    label: 'Backend Repo',
+                    url: 'https://github.com/Shaunaksb/TheBoxBackend',
+                    external: true
+                }
+            ]
+        },
+        {
             title: 'Online Banking & HR Management System',
             subtitle: 'Full Stack Application Written in React and Spring',
             highlights: [

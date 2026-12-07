@@ -167,3 +167,28 @@ h6 {
   text-decoration: none;
   z-index: 1000;
 }
+
+.gui-project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.gui-project-link {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #007bff;
+  border: 1px solid #007bff;
+  border-radius: 4px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.gui-project-link:hover {
+  background-color: #007bff;
+  color: #ffffff;
+  text-decoration: none;
+}

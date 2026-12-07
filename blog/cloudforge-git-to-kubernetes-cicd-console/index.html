@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudForge: Designing a Zero-YAML Git-to-Kubernetes CI/CD Console with Trivy DevSecOps and Real-Time SSE Streaming | Shaunak Balkundi</title>
+    <meta name="description" content="How CloudForge (TheBox) automates cloning, Docker builds, Aqua Trivy vulnerability scanning, Docker Hub pushes, declarative Kubernetes provisioning on k3s/EC2, rollbacks, and live SSE logs with zero hand-written YAML.">
+    <meta name="keywords" content="CloudForge, TheBox, Kubernetes, k3s, Docker, Trivy, DevSecOps, Node.js, Express 5, React 19, AWS EC2, CI/CD, Shaunak Balkundi">
+    <meta name="author" content="Shaunak Balkundi">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://shaunaksb.github.io/blog/cloudforge-git-to-kubernetes-cicd-console/">
+    <link rel="icon" href="/images/favicon.ico" type="image/x-icon">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="CloudForge: Designing a Zero-YAML Git-to-Kubernetes CI/CD Console with Trivy DevSecOps and Real-Time SSE Streaming">
+    <meta property="og:description" content="End-to-end Git-to-Kubernetes deployment orchestrator with 7-stage SSE subprocess streaming, Trivy security gates, automated Services, and AWS EC2 k3s hosting.">
+    <meta property="og:url" content="https://shaunaksb.github.io/blog/cloudforge-git-to-kubernetes-cicd-console/">
+    <meta property="og:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta property="og:site_name" content="Shaunak Balkundi">
+    <meta property="article:published_time" content="2026-12-07">
+    <meta property="article:author" content="Shaunak Balkundi">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="CloudForge: Zero-YAML Git-to-Kubernetes CI/CD Console">
+    <meta name="twitter:description" content="Automating Docker builds, Trivy CVE scans, Kubernetes Service exposure, and AWS EC2 k3s deployments behind Server-Sent Events.">
+    <meta name="twitter:image" content="https://shaunaksb.github.io/images/img.webp">
+    <meta name="twitter:creator" content="@ShaunakBalkundi">
+
+    <link rel="stylesheet" href="/css/terminal.css">
+    <link rel="stylesheet" href="/css/blog.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "CloudForge: Designing a Zero-YAML Git-to-Kubernetes CI/CD Console with Trivy DevSecOps and Real-Time SSE Streaming",
+        "description": "How CloudForge automates Git cloning, Docker builds, Trivy CVE scanning, Docker Hub pushes, and declarative Kubernetes provisioning on AWS EC2 k3s with live SSE streaming.",
+        "datePublished": "2026-12-07",
+        "dateModified": "2026-12-07",
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "https://shaunaksb.github.io/blog/cloudforge-git-to-kubernetes-cicd-console/"
+        },
+        "author": {
+            "@type": "Person",
+            "name": "Shaunak Balkundi",
+            "url": "https://shaunaksb.github.io/"
+        }
+    }
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6DF8EEBRS9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-6DF8EEBRS9');
+    </script>
+</head>
+<body class="blog-page">
+    <div class="background" id="portrait-bg" data-bg="/images/portrait.webp"></div>
+    <div class="background" id="landscape-bg" data-bg="/images/landscape.webp"></div>
+
+    <div id="content-wrapper">
+        <main id="terminal">
+            <div class="blog-shell">
+                <nav class="blog-nav" aria-label="Blog navigation">
+                    <div class="blog-nav-links">
+                        <span class="blog-nav-prompt">[shaunaksb@portfolio]~/blog$</span>
+                        <a href="/">cd ~ (terminal)</a>
+                        <a href="/blog/">cd .. (posts)</a>
+                        <a href="/mobile.html">gui</a>
+                    </div>
+                    <div class="blog-search-bar">
+                        <label class="blog-search-prompt" for="blog-command-input">$</label>
+                        <input
+                            type="text"
+                            id="blog-command-input"
+                            placeholder="type cd .., cd ~, gui (↑/↓ scroll)"
+                            autocomplete="off"
+                            aria-label="Blog navigation command input"
+                            autofocus
+                        >
+                    </div>
+                    <div id="blog-cmd-feedback" class="blog-cmd-feedback" aria-live="polite"></div>
+                </nav>
+
+                <article class="blog-article">
+                    <a class="blog-back-link" href="/blog/">&larr; Back to all posts</a>
+
+                    <header>
+                        <h1>CloudForge: Designing a Zero-YAML Git-to-Kubernetes CI/CD Console with Trivy DevSecOps and Real-Time SSE Streaming</h1>
+                        <div class="blog-meta">
+                            By Shaunak Balkundi · <time datetime="2026-12-07">2026-12-07</time> · 10 min read ·
+                            <a href="https://github.com/Shaunaksb/TheBox" target="_blank" rel="noopener noreferrer">GitHub: Frontend (TheBox)</a> ·
+                            <a href="https://github.com/Shaunaksb/TheBoxBackend" target="_blank" rel="noopener noreferrer">GitHub: Backend (TheBoxBackend)</a>
+                        </div>
+                        <div class="blog-tags">
+                            <span class="blog-tag">Kubernetes</span>
+                            <span class="blog-tag">DevOps</span>
+                            <span class="blog-tag">Docker</span>
+                            <span class="blog-tag">Trivy</span>
+                            <span class="blog-tag">Node.js</span>
+                            <span class="blog-tag">React</span>
+                            <span class="blog-tag">AWS EC2</span>
+                        </div>
+                    </header>
+
+                    <section>
+                        <p class="lead">Having a working Dockerfile inside a Git repository is still dozens of brittle commands away from a live, scanned, observable Kubernetes workload. <strong>CloudForge</strong> (formerly <em>TheBox</em>) collapses that ceremony into a single self-service console—taking a Git URL through a 7-stage CI/CD state machine with live Server-Sent Events (SSE) build logs, Aqua Security Trivy CVE scanning, declarative Kubernetes provisioning on AWS EC2 <code>k3s</code>, and live Recharts cluster telemetry.</p>
+
+                        <div class="blog-metrics-grid">
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">7 Stages</div>
+                                <div class="blog-metric-label">Deterministic pipeline state machine from QUEUED through RUNNING / FAILED</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">Zero YAML</div>
+                                <div class="blog-metric-label">Declarative namespace, Deployment &amp; Service generation behind the UI</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">Live SSE</div>
+                                <div class="blog-metric-label">Non-blocking child_process.spawn stdout/stderr log streaming</div>
+                            </div>
+                            <div class="blog-metric-card">
+                                <div class="blog-metric-value">EC2 + k3s</div>
+                                <div class="blog-metric-label">Production Nginx + Express 5 + PostgreSQL + k3s cluster topology</div>
+                            </div>
+                        </div>
+
+                        <nav class="blog-toc" aria-label="Table of Contents">
+                            <div class="blog-toc-title">$ cat table_of_contents.txt</div>
+                            <ol>
+                                <li><a href="#pipeline-fsm">The 7-Stage Deployment State Machine &amp; SSE Streaming</a></li>
+                                <li><a href="#devsecops-k8s">Trivy DevSecOps Gates &amp; Zero-YAML Kubernetes Provisioning</a></li>
+                                <li><a href="#ec2-k3s">Production AWS EC2 + Nginx + k3s Deployment Topology</a></li>
+                                <li><a href="#parity-matrix">Local Dev vs Production Cluster Parity</a></li>
+                            </ol>
+                        </nav>
+
+                        <h2 id="pipeline-fsm">1. The 7-Stage Deployment State Machine &amp; SSE Streaming</h2>
+                        <p>When a developer clicks Deploy in the React 19 UI and supplies a Git repository URL, port, and replica count, Express 5 creates a PostgreSQL deployment record in <code>QUEUED</code> state and launches an asynchronous pipeline orchestrator—never blocking HTTP request workers while multi-minute container builds run.</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 260" role="img" aria-label="CloudForge 7-stage Git-to-Kubernetes deployment state machine with asynchronous subprocess runner, PostgreSQL state persistence, and live SSE streaming.">
+                                <defs>
+                                    <marker id="cf-arrow-1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                    <marker id="cf-arrow-1d" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#4d8f8f" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="258" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">7-STAGE DEPLOYMENT STATE MACHINE &amp; LIVE SSE LOG STREAM</text>
+
+                                <!-- Stage strip -->
+                                <rect x="16" y="48" width="94" height="58" rx="5" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="63" y="73" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10" font-weight="bold">QUEUED</text>
+                                <text x="63" y="90" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="8.5">PG Init</text>
+
+                                <line x1="110" y1="77" x2="127" y2="77" stroke="#00ffff" stroke-width="1.4" marker-end="url(#cf-arrow-1)" />
+
+                                <rect x="129" y="48" width="96" height="58" rx="5" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="177" y="73" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10" font-weight="bold">CLONING</text>
+                                <text x="177" y="90" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="8.5">git clone</text>
+
+                                <line x1="225" y1="77" x2="242" y2="77" stroke="#00ffff" stroke-width="1.4" marker-end="url(#cf-arrow-1)" />
+
+                                <rect x="244" y="48" width="98" height="58" rx="5" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="293" y="73" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10" font-weight="bold">BUILDING</text>
+                                <text x="293" y="90" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="8.5">docker build</text>
+
+                                <line x1="342" y1="77" x2="359" y2="77" stroke="#00ffff" stroke-width="1.4" marker-end="url(#cf-arrow-1)" />
+
+                                <rect x="361" y="48" width="102" height="58" rx="5" fill="#102429" stroke="#00ffff" />
+                                <text x="412" y="73" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10" font-weight="bold">SCANNING</text>
+                                <text x="412" y="90" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="8.5">Trivy JSON</text>
+
+                                <line x1="463" y1="77" x2="480" y2="77" stroke="#00ffff" stroke-width="1.4" marker-end="url(#cf-arrow-1)" />
+
+                                <rect x="482" y="48" width="96" height="58" rx="5" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="530" y="73" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10" font-weight="bold">PUSHING</text>
+                                <text x="530" y="90" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="8.5">Docker Hub</text>
+
+                                <line x1="578" y1="77" x2="595" y2="77" stroke="#00ffff" stroke-width="1.4" marker-end="url(#cf-arrow-1)" />
+
+                                <rect x="597" y="48" width="100" height="58" rx="5" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="647" y="73" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10" font-weight="bold">DEPLOYING</text>
+                                <text x="647" y="90" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="8.5">K8s Apply</text>
+
+                                <line x1="697" y1="77" x2="714" y2="77" stroke="#00ffff" stroke-width="1.4" marker-end="url(#cf-arrow-1)" />
+
+                                <rect x="716" y="48" width="88" height="58" rx="5" fill="#102429" stroke="#00ffff" />
+                                <text x="760" y="73" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10" font-weight="bold">RUNNING</text>
+                                <text x="760" y="90" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="8.5">(or FAILED)</text>
+
+                                <!-- Subprocess runner & SSE -->
+                                <rect x="16" y="138" width="490" height="98" rx="6" fill="#091519" stroke="#4d8f8f" />
+                                <text x="261" y="160" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">SUBPROCESS RUNNER (commandRunner.js) + SSE BROKER</text>
+                                <text x="261" y="180" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Non-blocking child_process.spawn() attaches stdout/stderr listeners</text>
+                                <text x="261" y="198" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Flushes live ANSI-stripped chunks over GET /deployments/:id/logs (SSE)</text>
+                                <text x="261" y="216" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Nginx X-Accel-Buffering: no ensures zero proxy stall during multi-minute builds</text>
+
+                                <line x1="506" y1="187" x2="546" y2="187" stroke="#00ffff" stroke-width="1.5" marker-end="url(#cf-arrow-1)" />
+
+                                <rect x="548" y="138" width="256" height="98" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="676" y="160" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">POSTGRESQL AUDIT TRAIL</text>
+                                <text x="676" y="180" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Stage timestamps &amp; image tags</text>
+                                <text x="676" y="198" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Trivy CVE counts (CRIT/HIGH)</text>
+                                <text x="676" y="216" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">One-click K8s revision rollback</text>
+                            </svg>
+                            <figcaption>Figure 1: CloudForge orchestrates every Git push through a persistent 7-stage state machine with live Server-Sent Events log streaming.</figcaption>
+                        </figure>
+
+                        <p>Using Node's <code>child_process.spawn</code> rather than buffered <code>exec</code> gives byte-by-byte stream feedback without hitting stdio memory caps. Each stage binds to an event emitter keyed by deployment ID so multiple browser tabs can subscribe to or reconnect mid-build:</p>
+
+<pre><code>// Asynchronous subprocess runner pushing live log chunks into SSE subscribers
+export function runStageCommand(cmd, args, { cwd, onLine }) {
+  return new Promise((resolve, reject) =&gt; {
+    const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const emitChunk = (buf) =&gt; String(buf).split(/\r?\n/).filter(Boolean).forEach(onLine);
+
+    child.stdout.on('data', emitChunk);
+    child.stderr.on('data', emitChunk);
+    child.on('error', reject);
+    child.on('close', (code) =&gt;
+      code === 0 ? resolve() : reject(new Error(`${cmd} exited with code ${code}`))
+    );
+  });
+}</code></pre>
+
+                        <h2 id="devsecops-k8s">2. Trivy DevSecOps Gates &amp; Zero-YAML Kubernetes Provisioning</h2>
+                        <p>Shipping fast shouldn't mean deploying vulnerable OS packages silently. Immediately after building a container tag, CloudForge runs <code>trivy image --format json</code> in the <code>SCANNING</code> stage, parses reported CVEs into structured <code>CRITICAL</code>, <code>HIGH</code>, <code>MEDIUM</code>, and <code>LOW</code> tallies persisted in PostgreSQL, and surfaces per-package remediation versions right inside the UI Security Dashboard.</p>
+                        <p>During <code>DEPLOYING</code>, Express synthesizes declarative Kubernetes manifests inside a dedicated <code>cloudforge-apps</code> namespace—generating both the workload <code>Deployment</code> and an automatically wired <code>v1/Service</code> (<code>NodePort</code>/Ingress) via client dry-run diffs—and blocks completion until <code>kubectl rollout status</code> verifies ready pods. Previous deployments remain one click away via automated rollout undo.</p>
+
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Pipeline Stage</th>
+                                        <th>Core Tooling</th>
+                                        <th>Failure Handling &amp; Rollback Behavior</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1–2. <code>QUEUED &rarr; CLONING</code></td>
+                                        <td>PostgreSQL + <code>git clone</code></td>
+                                        <td>Workspace isolation per deployment ID; aborts on invalid ref</td>
+                                    </tr>
+                                    <tr>
+                                        <td>3. <code>BUILDING</code></td>
+                                        <td>Docker Engine CLI</td>
+                                        <td>Streams layer stdout/stderr over SSE; tags immutable commit/build SHA</td>
+                                    </tr>
+                                    <tr>
+                                        <td>4. <code>SCANNING</code></td>
+                                        <td>Aqua Security Trivy JSON</td>
+                                        <td>Extracts structured CVE breakdown by severity into Security Dashboard</td>
+                                    </tr>
+                                    <tr>
+                                        <td>5. <code>PUSHING</code></td>
+                                        <td>Docker Hub (<code>docker.io/shaunaksb</code>)</td>
+                                        <td>Publishes versioned image so remote K8s nodes pull deterministically</td>
+                                    </tr>
+                                    <tr>
+                                        <td>6–7. <code>DEPLOYING &rarr; RUNNING</code></td>
+                                        <td><code>kubectl</code> + <code>cloudforge-apps</code></td>
+                                        <td>Applies Deployment + Service, polls rollout health, supports instant undo</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h2 id="ec2-k3s">3. Production AWS EC2 + Nginx + k3s Deployment Topology</h2>
+                        <p>Moving CloudForge from a laptop Minikube setup to a single-node production deployment on <strong>AWS EC2 (<code>t3.large</code>, Ubuntu 24.04)</strong> running lightweight <strong>k3s</strong> exposed classic reverse-proxy traps—most notably Nginx buffering silently stalling SSE logs until the pipeline finishes, and hardcoded localhost endpoints scattered across frontend modules.</p>
+                        <p>We refactored API endpoints into a centralized <code>API_BASE</code> helper across all 17 React modules, wrote an automated bootstrap script (<code>deploy/ec2-setup.sh</code>), and placed Nginx in front of both the static Vite bundle and Express 5 backend with explicit streaming proxy directives (<code>proxy_buffering off</code>, <code>X-Accel-Buffering: no</code>).</p>
+
+                        <figure class="blog-diagram">
+                            <svg viewBox="0 0 820 250" role="img" aria-label="Production AWS EC2 t3.large architecture running Nginx reverse proxy, React 19 UI, Express 5 API, PostgreSQL, Docker Hub push, and k3s Kubernetes cluster with Metrics Server.">
+                                <defs>
+                                    <marker id="cf-arrow-2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#00ffff" />
+                                    </marker>
+                                    <marker id="cf-arrow-2d" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                        <path d="M0,1 L7,4 L0,7 Z" fill="#4d8f8f" />
+                                    </marker>
+                                </defs>
+                                <rect x="1" y="1" width="818" height="248" rx="6" fill="#071013" stroke="#224549" />
+                                <text x="410" y="24" text-anchor="middle" fill="#4d8f8f" font-family="Courier New, monospace" font-size="12" font-weight="bold">PRODUCTION AWS EC2 (t3.large) + NGINX + K3S CLUSTER TOPOLOGY</text>
+
+                                <!-- Browser -->
+                                <rect x="18" y="88" width="124" height="82" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="80" y="114" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">REACT 19 UI</text>
+                                <text x="80" y="132" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Vite + Tailwind</text>
+                                <text x="80" y="148" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Recharts CPU/Mem</text>
+
+                                <line x1="142" y1="129" x2="174" y2="129" stroke="#00ffff" stroke-width="1.5" marker-end="url(#cf-arrow-2)" />
+
+                                <!-- Nginx -->
+                                <rect x="176" y="72" width="154" height="114" rx="6" fill="#0d1b1f" stroke="#00ffff" />
+                                <text x="253" y="96" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">NGINX PROXY</text>
+                                <text x="253" y="115" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">/ &rarr; Static Dist</text>
+                                <text x="253" y="132" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">/api &rarr; Express 5</text>
+                                <text x="253" y="149" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">proxy_buffering off</text>
+                                <text x="253" y="166" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="8.5">(SSE Stream Safe)</text>
+
+                                <line x1="330" y1="108" x2="372" y2="80" stroke="#00ffff" stroke-width="1.5" marker-end="url(#cf-arrow-2)" />
+                                <line x1="330" y1="150" x2="372" y2="176" stroke="#4d8f8f" stroke-width="1.5" marker-end="url(#cf-arrow-2d)" />
+
+                                <!-- Express + PG -->
+                                <rect x="374" y="46" width="194" height="72" rx="6" fill="#0d1b1f" stroke="#4d8f8f" />
+                                <text x="471" y="69" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">EXPRESS 5 ORCHESTRATOR</text>
+                                <text x="471" y="87" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Docker + Trivy Runner</text>
+                                <text x="471" y="103" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Metrics Server Poller</text>
+
+                                <rect x="374" y="138" width="194" height="72" rx="6" fill="#091519" stroke="#4d8f8f" />
+                                <text x="471" y="162" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="10.5" font-weight="bold">POSTGRESQL + REGISTRY</text>
+                                <text x="471" y="180" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Deployments, Logs, CVEs</text>
+                                <text x="471" y="196" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Docker Hub Pull Auth</text>
+
+                                <line x1="568" y1="82" x2="606" y2="108" stroke="#00ffff" stroke-width="1.5" marker-end="url(#cf-arrow-2)" />
+                                <line x1="568" y1="174" x2="606" y2="148" stroke="#4d8f8f" stroke-width="1.5" marker-end="url(#cf-arrow-2d)" />
+
+                                <!-- k3s cluster -->
+                                <rect x="608" y="64" width="194" height="128" rx="6" fill="#102429" stroke="#00ffff" />
+                                <text x="705" y="88" text-anchor="middle" fill="#00ffff" font-family="Courier New, monospace" font-size="11" font-weight="bold">K3S KUBERNETES</text>
+                                <text x="705" y="108" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">ns: cloudforge-apps</text>
+                                <text x="705" y="126" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">Deployments + Services</text>
+                                <text x="705" y="144" text-anchor="middle" fill="#d7ecec" font-family="Courier New, monospace" font-size="9.5">NodePort / Ingress Maps</text>
+                                <text x="705" y="164" text-anchor="middle" fill="#9bc2c2" font-family="Courier New, monospace" font-size="9">Metrics Server CPU/RAM</text>
+                            </svg>
+                            <figcaption>Figure 2: Production EC2 deployment unifying static SPA hosting, unbuffered SSE streaming, Docker image builds, and live k3s workload inspection.</figcaption>
+                        </figure>
+
+                        <h2 id="parity-matrix">4. Local Dev vs Production Cluster Parity</h2>
+                        <div class="blog-table-wrap">
+                            <table class="blog-table">
+                                <thead>
+                                    <tr>
+                                        <th>Subsystem</th>
+                                        <th>Local Development</th>
+                                        <th>AWS EC2 Production</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Kubernetes Runtime</td>
+                                        <td>Minikube / Kind single-node</td>
+                                        <td><code>k3s</code> on Ubuntu 24.04 (<code>t3.large</code>) via <code>ec2-setup.sh</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Frontend API Routing</td>
+                                        <td>Vite proxy &rarr; <code>localhost:5000</code></td>
+                                        <td>Centralized <code>API_BASE</code> behind Nginx <code>/api</code> reverse proxy</td>
+                                    </tr>
+                                    <tr>
+                                        <td>SSE Log Streaming</td>
+                                        <td>Direct Express HTTP stream</td>
+                                        <td>Nginx <code>proxy_buffering off</code> + <code>X-Accel-Buffering: no</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Cluster Telemetry</td>
+                                        <td><code>kubectl top pods</code> polling</td>
+                                        <td>k3s embedded Metrics Server &rarr; Recharts time-series</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="blog-callout">
+                            <p><strong>Explore the Source:</strong> Both repositories are open source on GitHub—inspect the React 19 UI in <a href="https://github.com/Shaunaksb/TheBox" target="_blank" rel="noopener noreferrer">Shaunaksb/TheBox</a> and the Express 5 + Kubernetes orchestration backend in <a href="https://github.com/Shaunaksb/TheBoxBackend" target="_blank" rel="noopener noreferrer">Shaunaksb/TheBoxBackend</a>.</p>
+                        </div>
+                    </section>
+                </article>
+            </div>
+        </main>
+        <button id="switch-to-mobile" class="button" type="button">Switch to GUI</button>
+    </div>
+
+    <footer id="footer">
+        <a href="https://github.com/Shaunaksb/shaunaksb.github.io" target="_blank" rel="noopener noreferrer">Made by Shaunak Balkundi</a>
+        · <a href="/blog/">Blog</a>
+    </footer>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }] });"></script>
+    <script type="module" src="/js/main-blog-post.js"></script>
+</body>
+</html>
